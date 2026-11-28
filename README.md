@@ -8,6 +8,12 @@ An experimental, autonomous wildlife observation station built to support long-t
 
 > **Observe → Test → Measure → Document → Improve**
 
+## Architecture direction — 28 November 2026
+
+Before implementing custom event recording, assess Umbra's native detection, pre/post-recording, local API and FTP delivery. Prefer camera-native acquisition when validated; retain RTSP for live viewing and fallback recording. Noctua will focus on ingestion, storage, metadata and supervision. Existing bench evidence remains valid within its documented limits.
+
+**Next priority:** [Reolink Native Capabilities Assessment](docs/reolink-native-capabilities.md). No native recording or transfer capability has yet been validated on the installed firmware.
+
 ## Project goals
 
 - Continuous wildlife observation, including day and night
@@ -58,7 +64,7 @@ The preliminary design direction is to use the lower-resolution H.264 stream for
 
 ## Timestamp investigation — 26 November 2026
 
-Both traced clips decoded completely. In the two-minute clip, SHA-256 checks confirmed distinct decoded images within all three equal-timestamp pairs. The ten-minute capture had strictly increasing DTS throughout. Keep the current recording settings and warnings visible. The next bench test is a manually triggered event clip with a visible entrance and exit. [Full measurements and reproduction steps](docs/umbra-4k-timestamps-2026-11-26.md).
+Both traced clips decoded completely. In the two-minute clip, SHA-256 checks confirmed distinct decoded images within all three equal-timestamp pairs. The ten-minute capture had strictly increasing DTS throughout. Keep the current recording settings and warnings visible. The previously planned manually triggered event clip remains a fallback test; native camera capabilities are now the first priority. [Full measurements and reproduction steps](docs/umbra-4k-timestamps-2026-11-26.md).
 
 ## Recording validation — 22 November 2026
 
@@ -103,7 +109,8 @@ Both traced clips decoded completely. In the two-minute clip, SHA-256 checks con
 - [ ] Validate the revised frame-count check with Umbra and simulated stream failures
 - [x] Validate a short real 4K recording by full decode and visual playback (22 November 2026)
 - [x] Compare capture and readback timestamps and verify full decoding on two- and ten-minute 4K clips
-- [ ] Validate a manually triggered event clip and monitor first-packet timestamps
+- [ ] Complete the native camera capabilities assessment and select the recording architecture
+- [ ] If needed, validate a manually triggered RTSP event clip and monitor first-packet timestamps
 - [ ] Measure longer-term disk usage
 - [ ] Test stream stability, temperatures and reconnection over longer periods
 - [ ] Measure complete-system power consumption, including night/IR operation
