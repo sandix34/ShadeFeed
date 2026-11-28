@@ -110,3 +110,15 @@ on the Raspberry Pi. No endurance or off-grid readiness is claimed.
 
 **References:** [Monitor](camera-monitor.md), [deployment](camera-monitor-systemd.md),
 [tests](../tests/README.md).
+
+## 2026-11-28 — Assess native camera acquisition before custom development
+
+**Status:** Accepted investigation priority; final recording architecture pending validation.
+
+**Decision:** Assess Umbra's native detection, pre/post-recording, API and local file delivery before implementing custom buffering or event recording on Noctua.
+
+**Rationale:** Avoid duplicating existing firmware functionality and unnecessary processing. Preserve RTSP live viewing, monitoring and previous capture experiments as evidence and fallback options.
+
+**Validation gate:** Verify firmware support, stationary-subject and retrigger behavior, file continuity, timestamps, offline transfer and recovery. Defer custom AI until native limitations are measured.
+
+**Reference:** [Reolink Native Capabilities Assessment](reolink-native-capabilities.md).
