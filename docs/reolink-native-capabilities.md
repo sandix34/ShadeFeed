@@ -4,7 +4,10 @@
 Prefer native camera capabilities over custom Raspberry Pi processing when they meet the wildlife observation requirements. Umbra (RLC-811A) remains the acquisition device; Noctua remains the station controller. This is an assessment plan, not a validated architecture.
 
 ## Bench observations
-The operator observed a motion indicator during a pen test; it disappeared after approximately 3–4 seconds of immobility. This is not evidence of animal recognition or reliable presence tracking. A software video buffer was explored; its implementation and repository status have not been audited. Automatic event-triggered recording is not yet validated.
+The operator observed a motion indicator during a pen test; it disappeared after approximately 3–4 seconds of immobility. This is not evidence of animal recognition or reliable presence tracking. A software video buffer was explored; its implementation and repository status have not been audited. Automatic event-triggered recording was not yet validated on 28 November. Initial native recording and FTPS delivery passed on 29 November; event timing and detection performance remain open.
+
+## Update — 2026-11-29
+Initial native MP4 delivery, explicit FTPS authentication and encrypted passive transfer, 4K decode and audible playback passed. See [bench validation](umbra-ftps-validation-2026-11-29.md). The broader checklist remains open where endurance, recovery or timing are not established.
 
 ## Assessment checklist
 - [ ] Identify hardware revision and firmware; inventory HTTP(S), CGI API and ONVIF support.
@@ -29,4 +32,4 @@ Preserve existing code, measurements and unresolved timestamp caveats. No sensit
 - https://support.reolink.com/articles/900000621363-Introduction-to-FTP-Postpone/
 - https://github.com/starkillerOG/reolink_aio
 
-Feature availability and exact settings must be verified on the installed firmware. No hardware tests were performed as part of this documentation update.
+Feature availability and exact settings must be verified on the installed firmware. The original 28 November assessment was a plan; the linked 29 November record documents subsequent hardware tests.
