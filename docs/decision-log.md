@@ -122,3 +122,15 @@ on the Raspberry Pi. No endurance or off-grid readiness is claimed.
 **Validation gate:** Verify firmware support, stationary-subject and retrigger behavior, file continuity, timestamps, offline transfer and recovery. Defer custom AI until native limitations are measured.
 
 **Reference:** [Reolink Native Capabilities Assessment](reolink-native-capabilities.md).
+
+## 2026-11-29 — Prefer native FTPS acquisition for the next bench phase
+
+**Status:** Initial bench validation passed; final architecture pending.
+
+**Decision:** Use Umbra-native MP4 recording and explicit FTPS delivery as the primary acquisition candidate. Keep RTSP for live viewing and fallback. Disable automatic date subfolders for the current configuration; future ingestion can organize files after completion.
+
+**Evidence:** Encrypted passive transfer, successful MP4 decode, 4K playback and audible audio after enabling Record Audio.
+
+**Open:** Event timing, transfer recovery, retention, clock accuracy, audio peaks, endurance and power.
+
+**Reference:** [29 November validation](umbra-ftps-validation-2026-11-29.md).
