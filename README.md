@@ -4,7 +4,9 @@
 
 An experimental, autonomous wildlife observation station built to support long-term, low-disturbance field monitoring.
 
-**Project status (26 November 2026):** Local RTSP reception and initial performance measurements validated. Network and sampled video monitoring implemented. Automatic startup and process-failure recovery were validated for the earlier network-only monitor; the revised RTSP service configuration still requires deployment and hardware revalidation. The latest 10-minute 4K recording decoded to 14,999 frames in 600.007 seconds. Millisecond rounding explains three equal DTS pairs in a separate two-minute capture. Monitor the missing first-packet PTS at capture startup. **The station is not yet autonomous or field-deployed.**
+**Project status (29 November 2026):** Native camera recording and encrypted FTPS delivery to Noctua passed initial bench tests, including 4K playback and audio after enabling Record Audio. Long-duration reliability and event behavior remain unqualified.
+
+**Previous RTSP status (26 November 2026):** Local RTSP reception and initial performance measurements validated. Network and sampled video monitoring implemented. Automatic startup and process-failure recovery were validated for the earlier network-only monitor; the revised RTSP service configuration still requires deployment and hardware revalidation. The latest 10-minute 4K recording decoded to 14,999 frames in 600.007 seconds. Millisecond rounding explains three equal DTS pairs in a separate two-minute capture. Monitor the missing first-packet PTS at capture startup. **The station is not yet autonomous or field-deployed.**
 
 > **Observe → Test → Measure → Document → Improve**
 
@@ -12,7 +14,7 @@ An experimental, autonomous wildlife observation station built to support long-t
 
 Before implementing custom event recording, assess Umbra's native detection, pre/post-recording, local API and FTP delivery. Prefer camera-native acquisition when validated; retain RTSP for live viewing and fallback recording. Noctua will focus on ingestion, storage, metadata and supervision. Existing bench evidence remains valid within its documented limits.
 
-**Next priority:** [Reolink Native Capabilities Assessment](docs/reolink-native-capabilities.md). No native recording or transfer capability has yet been validated on the installed firmware.
+**Next priority:** [Reolink Native Capabilities Assessment](docs/reolink-native-capabilities.md). Initial native recording and FTPS delivery are now validated on the bench; see [29 November validation](docs/umbra-ftps-validation-2026-11-29.md).
 
 ## Project goals
 
@@ -98,7 +100,14 @@ Both traced clips decoded completely. In the two-minute clip, SHA-256 checks con
 
 **Note:** The SVG is a simplified visual overview; the Markdown project map contains the more detailed plan.
 
+## Native acquisition — 29 November 2026
+
+Umbra produces HEVC 4K MP4 files with AAC audio and delivers them to Noctua via explicit FTPS in passive mode. Date subfolder generation was disabled to resolve a directory creation failure. Audio was enabled and verified by measurement and VLC playback. See the [test record](docs/umbra-ftps-validation-2026-11-29.md) for evidence and limitations.
+
 ## Next validation stages
+
+- [x] Validate initial native FTPS delivery, video integrity and audible playback
+- [ ] Qualify event duration, stationary subjects, repeated triggers and interrupted-transfer recovery
 
 - [ ] Inspect and document the precise PoE connections, supply specifications and wiring
 - [ ] Verify camera firmware and software versions and document Reolink settings
