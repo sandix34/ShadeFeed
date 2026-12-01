@@ -50,3 +50,23 @@ Check transfer completion before processing. Copy a test file for local VLC play
 - Retain RTSP live viewing and fallback; prior RTSP timestamp caveats remain open.
 
 Evidence: operator terminal screenshots and playback confirmation during the bench session. No raw media or private screenshots are published. Server installation configuration and firmware revision have not been independently audited.
+
+## Follow-up — 2026-12-01 (SF-NC-001)
+
+At boot, vsftpd failed with status 2/INVALIDARGUMENT at 16:13:16. NetworkManager assigned the configured listening address at 16:13:23. The TLS certificate and private key were present; certificate validity extended to 2027-11-29. Starting vsftpd manually after network availability succeeded. The evidence strongly supports a startup ordering issue, although the exact bind error was not captured.
+
+The vendor unit used `After=network.target`; NetworkManager-wait-online.service was enabled. A systemd drop-in was installed using `sudo systemctl edit vsftpd`:
+
+```ini
+[Unit]
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Restart=on-failure
+RestartSec=10s
+```
+
+Run `sudo systemctl daemon-reload` and inspect `systemctl cat vsftpd`. With transfers stopped, reboot and check `systemctl is-active vsftpd` and `sudo journalctl -u vsftpd -b --no-pager`. The first reboot passed without manual service startup; a new camera upload arrived and full FFmpeg decode returned 0. Existing recordings were retained. No TLS or listening-address settings were changed.
+
+The network-online target does not guarantee that a specific address is available; repeated boot tests, actual power-loss recovery and interrupted-upload handling remain open. FTP Postpone was subsequently changed from 15 to 60 seconds; see [event validation](umbra-event-validation-2026-12-01.md). This is a follow-up record, not a complete server installation recipe.
