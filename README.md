@@ -4,7 +4,7 @@
 
 An experimental, autonomous wildlife observation station built to support long-term, low-disturbance field monitoring.
 
-**Project status (29 November 2026):** Native camera recording and encrypted FTPS delivery to Noctua passed initial bench tests, including 4K playback and audio after enabling Record Audio. Long-duration reliability and event behavior remain unqualified.
+**Project status (1 December 2026):** Native FTPS delivery resumed after startup; two event clips exceeded 60 seconds with one-minute FTP Postpone. Retain native acquisition for now. Field behavior and endurance remain unqualified. [Latest bench validation](docs/umbra-event-validation-2026-12-01.md).
 
 **Previous RTSP status (26 November 2026):** Local RTSP reception and initial performance measurements validated. Network and sampled video monitoring implemented. Automatic startup and process-failure recovery were validated for the earlier network-only monitor; the revised RTSP service configuration still requires deployment and hardware revalidation. The latest 10-minute 4K recording decoded to 14,999 frames in 600.007 seconds. Millisecond rounding explains three equal DTS pairs in a separate two-minute capture. Monitor the missing first-packet PTS at capture startup. **The station is not yet autonomous or field-deployed.**
 
@@ -107,7 +107,9 @@ Umbra produces HEVC 4K MP4 files with AAC audio and delivers them to Noctua via 
 ## Next validation stages
 
 - [x] Validate initial native FTPS delivery, video integrity and audible playback
-- [ ] Qualify event duration, stationary subjects, repeated triggers and interrupted-transfer recovery
+- [x] Initial bench tests of motion rearming and one-minute FTP Postpone
+- [ ] Qualify stationary wildlife, repeated triggers and interrupted-transfer recovery
+- [ ] Implement completed-transfer detection, integrity checks, metadata extraction and indexing
 
 - [ ] Inspect and document the precise PoE connections, supply specifications and wiring
 - [ ] Verify camera firmware and software versions and document Reolink settings
