@@ -134,3 +134,8 @@ on the Raspberry Pi. No endurance or off-grid readiness is claimed.
 **Open:** Event timing, transfer recovery, retention, clock accuracy, audio peaks, endurance and power.
 
 **Reference:** [29 November validation](umbra-ftps-validation-2026-11-29.md).
+
+
+## 2026-12-01 — Retain native event acquisition
+
+Use one-minute FTP Postpone and defer custom presence detection. Two relevant bench clips measured 97.024 s and 75.977 s. Stationary wildlife coverage and exact post-motion timing remain unqualified. Prioritize Noctua ingestion and indexing. See [bench evidence](umbra-event-validation-2026-12-01.md).
