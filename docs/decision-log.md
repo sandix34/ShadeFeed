@@ -139,3 +139,13 @@ on the Raspberry Pi. No endurance or off-grid readiness is claimed.
 ## 2026-12-01 — Retain native event acquisition
 
 Use one-minute FTP Postpone and defer custom presence detection. Two relevant bench clips measured 97.024 s and 75.977 s. Stationary wildlife coverage and exact post-motion timing remain unqualified. Prioritize Noctua ingestion and indexing. See [bench evidence](umbra-event-validation-2026-12-01.md).
+
+## 2026-12-09 — Revalidate native FTPS after router replacement
+
+**Status:** Acquisition restored; revised video decode check passed on two samples (no errors displayed).
+
+**Decision:** Preserve original MP4 files and use cadence passthrough with the probed source time base for video quality checks. Do not repair timestamps without evidence of source defects.
+
+**Limitation:** Exact cause of default FFmpeg equal-DTS messages remains unisolated; full batch, audio and endurance are not qualified by this check.
+
+**Reference:** [9 December revalidation](umbra-ftps-revalidation-2026-12-09.md).
