@@ -44,9 +44,12 @@ markmap:
 - FTPS restored after router replacement
 - Automatic segmentation observed at 100 MB and 50 MB
 - Filesystem event monitoring and interrupted sample video decode tested
+- Native vsftpd OK/FAIL outcome distinction and live log following tested
+- Logged byte counts matched both reference files; operator read access to current log and reference video verified without sudo
 
 ### Not yet validated
-- Robust ingestion, transfer success qualification, stale-file reconciliation and indexing
+- Automated ingestion, session/path correlation, stale-file reconciliation and indexing
+- Archived log access, rotation, durable checkpoints, retry handling and dedicated service permissions
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions
 - Deployment and hardware revalidation of revised RTSP service and frame-count check
 - Exact PoE wiring documentation and full electrical checks
@@ -104,7 +107,10 @@ markmap:
 ### Working architecture hypothesis
 - Prefer camera-native recording and FTPS delivery after initial bench success
 - Retain RTSP for live viewing and fallback
-- Noctua ingestion and metadata processing remain to be implemented
+- Noctua ingestion: correlate vsftpd outcomes with filesystem events and byte counts
+- Track transfer outcome separately from FFprobe/FFmpeg media quality
+- Preserve failed and unknown transfers; SQLite candidate for durable state
+- Automated ingestion and metadata processing remain to be implemented
 - Lower-resolution H.264 stream for analysis
 - Main 4K H.265 stream for selected recordings
 - No unnecessary full-frame 4K transcoding
