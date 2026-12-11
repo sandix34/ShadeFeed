@@ -9,7 +9,9 @@ Track operator work sessions separately from technical decisions and unattended 
 | 2026-12-09 | Unknown | Unknown | Not recorded | FTPS revalidation after router replacement |
 | 2026-12-11 | 15:35 | 16:23 | 48 min | File segmentation and interrupted-transfer investigation |
 
-**Cumulative recorded work time: 48 minutes.** This is not the total time invested since project inception.
+| 2026-12-11 | Not recorded | Not recorded | 30 min planned; actual unconfirmed | FTPS outcome qualification and permissions |
+
+**Cumulative recorded work time: 48 minutes confirmed.** This is not the total time invested since project inception.
 
 ## 2026-12-11 — Acquisition and transfer behavior
 
@@ -25,3 +27,16 @@ Session start confirmed by the operator; end based on the last reported test tim
 **Next:** Design completed-transfer detection, reconciliation of stale files, integrity checks and metadata indexing while preserving original files.
 
 Related: [Technical decision log](decision-log.md), [9 December revalidation](umbra-ftps-revalidation-2026-12-09.md).
+
+## 2026-12-11 — Second session: ingestion preparation
+
+Planned duration: 30 minutes; actual start/end and duration not confirmed. Excluded from confirmed cumulative total pending confirmation.
+
+- Identified OK UPLOAD and FAIL UPLOAD in vsftpd logs and observed live outcome reporting.
+- Compared logged and on-disk byte counts for both reference samples.
+- Consulted installed timeout documentation; exact failure delay remains unexplained.
+- Diagnosed Linux path permissions and verified unprivileged reference-video access after group membership adjustment.
+- Confirmed archived log read access is denied; defer rotation and dedicated service permissions to ingestion design.
+- Practiced grep, tail, stat, man, id, namei, usermod, newgrp and read-access tests.
+
+Next: implement and test the ingestion state model, log parsing and reconciliation. See [transfer validation](umbra-transfer-validation-2026-12-11.md).
