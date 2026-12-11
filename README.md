@@ -4,7 +4,7 @@
 
 An experimental, autonomous wildlife observation station built to support long-term, low-disturbance field monitoring.
 
-**Project status (11 December 2026):** Native FTPS restored after router replacement; automatic segmentation observed at 100 MB and 50 MB. An interrupted sample remained decodable, but transfer completeness is not established. Next: robust ingestion and indexing. [Latest bench validation](docs/umbra-transfer-validation-2026-12-11.md).
+**Project status (11 December 2026):** Native FTPS restored after router replacement; automatic segmentation observed at 100 MB and 50 MB. Native vsftpd logs distinguish successful and failed delivery even when both samples decode and match logged byte counts. Live log monitoring and unprivileged operator access to the current log and reference video were tested. Next: robust ingestion and indexing; archived log access and restart reconciliation remain open. [Latest bench validation](docs/umbra-transfer-validation-2026-12-11.md).
 
 **Previous RTSP status (26 November 2026):** Local RTSP reception and initial performance measurements validated. Network and sampled video monitoring implemented. Automatic startup and process-failure recovery were validated for the earlier network-only monitor; the revised RTSP service configuration still requires deployment and hardware revalidation. The latest 10-minute 4K recording decoded to 14,999 frames in 600.007 seconds. Millisecond rounding explains three equal DTS pairs in a separate two-minute capture. Monitor the missing first-packet PTS at capture startup. **The station is not yet autonomous or field-deployed.**
 
@@ -87,7 +87,7 @@ Both traced clips decoded completely. In the two-minute clip, SHA-256 checks con
 
 ## Documentation
 
-- **[Transfer validation — 11 December 2026](docs/umbra-transfer-validation-2026-12-11.md)** — segmentation, filesystem events and interrupted transfer
+- **[Transfer validation — 11 December 2026](docs/umbra-transfer-validation-2026-12-11.md)** — segmentation, filesystem events, transfer outcomes and access qualification
 - **[Work log](docs/work-log.md)** — recorded session durations and activities
 - **[FTPS revalidation — 9 December 2026](docs/umbra-ftps-revalidation-2026-12-09.md)** — router replacement and video checks
 
@@ -113,6 +113,8 @@ Umbra produces HEVC 4K MP4 files with AAC audio and delivers them to Noctua via 
 - [x] Validate initial native FTPS delivery, video integrity and audible playback
 - [x] Initial bench tests of motion rearming and one-minute FTP Postpone
 - [ ] Qualify stationary wildlife, repeated triggers and interrupted-transfer recovery
+- [x] Bench-test native FTPS outcome logs, live monitoring and byte-count agreement
+- [ ] Qualify log rotation, archived log access and least-privilege ingestion service
 - [ ] Implement completed-transfer detection, integrity checks, metadata extraction and indexing
 
 - [ ] Inspect and document the precise PoE connections, supply specifications and wiring
