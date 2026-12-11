@@ -157,3 +157,15 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 **Direction:** Observe CLOSE_WRITE, reconcile missed events and stale files, and independently qualify transfer outcome and media integrity. Automatic segmentation observed at 100 MB and 50 MB; retain 50 MB provisionally for bench tests. An interrupted sample decoded successfully, so decoding alone cannot establish completeness.
 
 **Reference:** [Transfer validation](umbra-transfer-validation-2026-12-11.md).
+
+## 2026-12-11 — Qualify transfer outcome using native vsftpd logs
+
+**Status:** Bench evidence obtained; automated ingestion not implemented.
+
+**Decision:** Use correlated OK UPLOAD / FAIL UPLOAD records as primary evidence of server-reported transfer outcome; retain filesystem events and byte counts as supporting checks. Track media quality separately. Preserve failed and unknown samples rather than deleting them.
+
+**Evidence:** Both successful and interrupted samples matched logged byte counts and decoded without detected video errors. The interrupted sample was explicitly marked FAIL UPLOAD 600 seconds after STOR. Live log following worked. Operator read access to current log and reference MP4 was verified without sudo after supplementary group adjustment.
+
+**Open:** Archived log access denied; rotation, durable checkpoints, retry correlation, dedicated least-privilege service, exact timeout behavior and recovery completeness require validation.
+
+**Reference:** [Transfer validation, second session](umbra-transfer-validation-2026-12-11.md#second-session--ftps-outcome-and-access-qualification).
