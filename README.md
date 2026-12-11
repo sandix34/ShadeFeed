@@ -4,7 +4,7 @@
 
 An experimental, autonomous wildlife observation station built to support long-term, low-disturbance field monitoring.
 
-**Project status (1 December 2026):** Native FTPS delivery resumed after startup; two event clips exceeded 60 seconds with one-minute FTP Postpone. Retain native acquisition for now. Field behavior and endurance remain unqualified. [Latest bench validation](docs/umbra-event-validation-2026-12-01.md).
+**Project status (11 December 2026):** Native FTPS restored after router replacement; automatic segmentation observed at 100 MB and 50 MB. An interrupted sample remained decodable, but transfer completeness is not established. Next: robust ingestion and indexing. [Latest bench validation](docs/umbra-transfer-validation-2026-12-11.md).
 
 **Previous RTSP status (26 November 2026):** Local RTSP reception and initial performance measurements validated. Network and sampled video monitoring implemented. Automatic startup and process-failure recovery were validated for the earlier network-only monitor; the revised RTSP service configuration still requires deployment and hardware revalidation. The latest 10-minute 4K recording decoded to 14,999 frames in 600.007 seconds. Millisecond rounding explains three equal DTS pairs in a separate two-minute capture. Monitor the missing first-packet PTS at capture startup. **The station is not yet autonomous or field-deployed.**
 
@@ -86,6 +86,10 @@ Both traced clips decoded completely. In the two-minute clip, SHA-256 checks con
 - These checks do not establish long-term stability or image quality.
 
 ## Documentation
+
+- **[Transfer validation — 11 December 2026](docs/umbra-transfer-validation-2026-12-11.md)** — segmentation, filesystem events and interrupted transfer
+- **[Work log](docs/work-log.md)** — recorded session durations and activities
+- **[FTPS revalidation — 9 December 2026](docs/umbra-ftps-revalidation-2026-12-09.md)** — router replacement and video checks
 
 - **[4K recording validation — 22 November 2026](docs/umbra-4k-recording-validation-2026-11-22.md)** — 60-second and 10-minute captures, frame counts and unresolved timestamp warnings
 - **[Umbra: beginner-friendly setup, RTSP and Raspberry Pi performance tests](docs/umbra-installation-rtsp-performance.md)** — observed commands, expected outputs, troubleshooting, measurements and safety notes
