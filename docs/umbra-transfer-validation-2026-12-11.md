@@ -27,3 +27,33 @@ The time base is specific to the tested stream; probe it for future files. No or
 Use CLOSE_WRITE as a candidate-processing signal, not proof of successful transfer. Reconcile stale files and missed events on startup and periodically; distinguish transfer outcome from media decodability. Investigate server transfer logs, retries, duplicate handling and interrupted-file recovery before acceptance. Keep 50 MB as a bench setting, not a finalized field parameter. Audio, exact event coverage, continuity, endurance and energy cost remain unqualified.
 
 See [work log](work-log.md) and [decision log](decision-log.md).
+
+## Second session — FTPS outcome and access qualification
+
+The existing configuration enables `xferlog_enable=YES` and `log_ftp_protocol=YES`. No explicit timeout setting was found. The installed manual documents a default data_connection_timeout of 300 seconds; the observed 600 seconds from STOR to failure is not a measured inactivity interval and its cause remains unresolved.
+
+| Sample suffix | STOR (local) | Outcome time | Outcome | Logged bytes | stat bytes | Video decode |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| 160712 | 16:07:13 | 16:08:12 | OK UPLOAD | 50756520 | 50756520 | Exit 0 |
+| 161656 | 16:16:57 | 16:26:57 | FAIL UPLOAD | 36562343 | 36562343 | Exit 0 |
+
+Both samples have readable metadata. Byte-count agreement and successful video decoding do not establish successful delivery. Fifteen recent outcome lines were all OK UPLOAD; a live follow test displayed another OK UPLOAD at 16:50:30. This is not a full-session success rate.
+
+### Reproduction
+
+```bash
+sudo grep -nE 'log|xferlog' /etc/vsftpd.conf
+sudo grep '20261211161656' /var/log/vsftpd.log
+sudo grep '20261211160712' /var/log/vsftpd.log
+man vsftpd.conf | grep -A 8 data_connection_timeout
+tail -n 0 -F /var/log/vsftpd.log | grep --line-buffered -E 'OK UPLOAD|FAIL UPLOAD'
+stat -c '%n | %s bytes' /srv/shadefeed/umbra/incoming/Umbra_00_20261211160712.mp4
+```
+
+### Permissions
+
+Current log is root:adm and readable by the operator without sudo. Incoming directory is umbra_ftp:umbra_ftp mode 750; reference MP4 is mode 640. Initial unprivileged ffprobe failed. Operator added their account to the umbra_ftp supplementary group using usermod -aG and activated it with newgrp. Unprivileged ffprobe then returned duration 64.000000 and size 50756520. No file modes or vsftpd settings were changed. Archived vsftpd.log.1 is root:root and the unprivileged read test failed. Dedicated service permissions, log rotation and access to future files remain to be qualified.
+
+### Ingestion design direction (not implemented)
+
+Correlate STOR and terminal OK/FAIL UPLOAD records by session and path; use filesystem events as supporting signals. Check stable file identity, closure and byte count before processing. Persist transfer outcome separately from media quality. Preserve failed or unknown transfers even when decodable. Never infer success from size, timeout or decode alone. Reconcile startup, missed events, log rotation, retries and duplicate names; use durable checkpoints and idempotent indexing. Do not grant root access to the ingestion service. SQLite is a candidate for persistent state. Full video decoding policy depends on measured energy cost.
