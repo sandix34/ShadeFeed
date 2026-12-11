@@ -22,7 +22,7 @@ markmap:
 - Improve
 - Deploy only after validation
 
-## 2. Current status — 29 November 2026
+## 2. Current status — 11 December 2026
 
 ### Completed
 - Raspberry Pi 5 purchased and initialized
@@ -41,7 +41,12 @@ markmap:
 - Native Umbra MP4 recording and encrypted FTPS delivery to Noctua
 - Initial 4K playback, full decode of first clip and audible audio after correction
 
+- FTPS restored after router replacement
+- Automatic segmentation observed at 100 MB and 50 MB
+- Filesystem event monitoring and interrupted sample video decode tested
+
 ### Not yet validated
+- Robust ingestion, transfer success qualification, stale-file reconciliation and indexing
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions
 - Deployment and hardware revalidation of revised RTSP service and frame-count check
 - Exact PoE wiring documentation and full electrical checks
@@ -145,6 +150,9 @@ markmap:
 - tests/README.md
 - docs/project-map.svg (simplified visual overview; not updated for FTPS)
 - docs/umbra-ftps-validation-2026-11-29.md
+- docs/umbra-ftps-revalidation-2026-12-09.md
+- docs/umbra-transfer-validation-2026-12-11.md
+- docs/work-log.md
 
 ### Rules
 - English documentation
