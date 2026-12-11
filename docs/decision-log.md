@@ -149,3 +149,11 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 **Limitation:** Exact cause of default FFmpeg equal-DTS messages remains unisolated; full batch, audio and endurance are not qualified by this check.
 
 **Reference:** [9 December revalidation](umbra-ftps-revalidation-2026-12-09.md).
+
+## 2026-12-11 — Use filesystem events as ingestion candidates
+
+**Status:** Bench observations complete; ingestion implementation pending.
+
+**Direction:** Observe CLOSE_WRITE, reconcile missed events and stale files, and independently qualify transfer outcome and media integrity. Automatic segmentation observed at 100 MB and 50 MB; retain 50 MB provisionally for bench tests. An interrupted sample decoded successfully, so decoding alone cannot establish completeness.
+
+**Reference:** [Transfer validation](umbra-transfer-validation-2026-12-11.md).
