@@ -1,6 +1,6 @@
 # ShadeFeed — Work Log
 
-Track operator work sessions separately from technical decisions and unattended recording time. Record confirmed durations only; unknown historical durations are excluded from the cumulative total.
+Track operator work sessions separately from technical decisions and unattended recording time. Record confirmed durations and clearly labeled conversation-based reconstructions separately; unknown historical durations are excluded from the cumulative total.
 
 ## Session register
 
@@ -9,10 +9,12 @@ Track operator work sessions separately from technical decisions and unattended 
 | 2026-12-09 | Unknown | Unknown | Not recorded | FTPS revalidation after router replacement |
 | 2026-12-11 | 15:35 | 16:23 | 48 min | File segmentation and interrupted-transfer investigation |
 | 2026-12-11 | Not recorded | Not recorded | 30 min planned; actual unconfirmed | FTPS outcome qualification and permissions |
-| 2026-12-13 | Not confirmed | Not confirmed | Not confirmed | Log rotation investigation, ingestion architecture and initial parser |
-| 2026-12-13 | Not confirmed | Not confirmed | Not confirmed | Parser numeric hardening and persistent SQLite store |
+| 2026-12-13 | 13:36:25 | 15:49:37 | 2 h 13 min 12 s (reconstructed) | Log rotation investigation, ingestion architecture and initial parser |
+| 2026-12-13 | 15:56:40 | 17:17:14 | 1 h 20 min 34 s (reconstructed) | Parser numeric hardening and persistent SQLite store |
 
-**Cumulative recorded work time: 48 minutes confirmed.** This is not the total time invested since project inception.
+**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s reconstructed = 4 h 21 min 46 s recorded/reconstructed. This is not the total time invested since project inception.
+
+Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured.
 
 ## 2026-12-11 — Acquisition and transfer behavior
 
@@ -44,7 +46,7 @@ Next: implement and test the ingestion state model, log parsing and reconciliati
 
 ## 2026-12-13 — Ingestion architecture and initial parser
 
-Actual session start/end and duration not confirmed; excluded from cumulative confirmed work time.
+Conversation timestamp reconstruction: 13:36:25–15:49:37 local, 2 h 13 min 12 s; not stopwatch-confirmed.
 
 - Inspected logrotate configuration, timer, service journal, archive permissions and inode changes. Observed a transfer spanning the rotation service execution and late writes to the archived log; exact rename instant was not independently timestamped.
 - Approved lightweight ingestion architecture. Created feature/ingestion-v1 and implemented native vsftpd parser with standard-library regex and unittest.
@@ -57,7 +59,7 @@ Next: finalize bounded parser error handling, define durable SQLite event/checkp
 
 ## 2026-12-13 — Parser hardening and persistent SQLite store
 
-Actual session duration not confirmed; excluded from cumulative confirmed time.
+Conversation timestamp reconstruction: 15:56:40–17:17:14 local, 1 h 20 min 34 s; not stopwatch-confirmed.
 
 - Hardened PID and byte-count conversion, SQLite signed integer limits and finite speed validation; added eight numeric subcases to regression tests.
 - Implemented SQLite connection, three-table schema, source registration, monotonic checkpoints and atomic event/checkpoint persistence. Added replay, conflict, gap, overlap and UTF-8 byte-length checks; retained unparsed lines.
