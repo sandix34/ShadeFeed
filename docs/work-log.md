@@ -53,3 +53,13 @@ Actual session start/end and duration not confirmed; excluded from cumulative co
 - Published parser code and tests on feature/ingestion-v1; reviewed remotely. No independent test rerun. Main remains outside this development checkpoint.
 
 Next: finalize bounded parser error handling, define durable SQLite event/checkpoint schema and test replay and transactional recovery. See [ingestion design and evidence](ingestion-v1.md).
+
+## 2026-12-13 — Parser hardening and persistent SQLite store
+
+Actual session duration not confirmed; excluded from cumulative confirmed time.
+
+- Hardened PID and byte-count conversion, SQLite signed integer limits and finite speed validation; added eight numeric subcases to regression tests.
+- Implemented SQLite connection, three-table schema, source registration, monotonic checkpoints and atomic event/checkpoint persistence. Added replay, conflict, gap, overlap and UTF-8 byte-length checks; retained unparsed lines.
+- Practiced SQL, primary and foreign keys, UPSERT, parameterized queries, byte offsets, transactions, rollback and temporary databases.
+- Operator confirmed 51 passing tests (11 monitor, 16 parser, 24 SQLite) and clean staged diff check; pushed parser and SQLite commits 2da3430 and 11afa2a. SQLite source and tests independently inspected remotely, not rerun by reviewer.
+- Next: Log Reader integration, rotation and restart handling, sensitive log review, least-privilege access and later transfer correlation. No actual power-cut test or production ingestion validation yet.
