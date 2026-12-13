@@ -40,3 +40,16 @@ Planned duration: 30 minutes; actual start/end and duration not confirmed. Exclu
 - Practiced grep, tail, stat, man, id, namei, usermod, newgrp and read-access tests.
 
 Next: implement and test the ingestion state model, log parsing and reconciliation. See [transfer validation](umbra-transfer-validation-2026-12-11.md).
+
+## 2026-12-13 — Ingestion architecture and initial parser
+
+Actual session start/end and duration not confirmed; excluded from cumulative confirmed work time.
+
+- Inspected logrotate configuration, timer, service journal, archive permissions and inode changes. Observed a transfer spanning the rotation service execution and late writes to the archived log; exact rename instant was not independently timestamped.
+- Approved lightweight ingestion architecture. Created feature/ingestion-v1 and implemented native vsftpd parser with standard-library regex and unittest.
+- Practiced Git branches, staging, commits, push, Python virtual environments, dictionaries, regex, functions, indentation, manual negative tests and automated regression tests.
+- Reproduced malformed speed conversion failure and verified correction. Operator reported 26 passing tests (15 parser, 11 monitor); 23-test run captured in 0.009 s.
+- Scanned 513 current-log lines without observed exception; marker audit of current and .1 logs reported zero missed STOR/OK UPLOAD/FAIL UPLOAD candidates. This is not a completeness or correlation guarantee.
+- Published parser code and tests on feature/ingestion-v1; reviewed remotely. No independent test rerun. Main remains outside this development checkpoint.
+
+Next: finalize bounded parser error handling, define durable SQLite event/checkpoint schema and test replay and transactional recovery. See [ingestion design and evidence](ingestion-v1.md).
