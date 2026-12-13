@@ -169,3 +169,13 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 **Open:** Archived log access denied; rotation, durable checkpoints, retry correlation, dedicated least-privilege service, exact timeout behavior and recovery completeness require validation.
 
 **Reference:** [Transfer validation, second session](umbra-transfer-validation-2026-12-11.md#second-session--ftps-outcome-and-access-qualification).
+
+## 2026-12-13 — Lightweight ingestion V1 and parser checkpoint
+
+**Status:** Architecture accepted; parser implemented and tested within observed formats on feature/ingestion-v1. SQLite and automated ingestion not implemented.
+
+**Decision:** Keep native FTPS acquisition and separate parser, reader, transfer correlation, file checks, media inspection and persistent storage. Prefer standard-library Python and SQLite without a database server. Maintain transfer outcome separately from video integrity; do not infer success from decoding or file size.
+
+**Evidence:** Operator reported 26 passing unit tests; both inspected logs returned zero missed transfer-marker candidates. Rotation evidence supports retaining access to renamed logs for late writes.
+
+**Open:** Parser edge cases, durable source identity and checkpoints, retry correlation, permissions, power-loss recovery and performance. See [ingestion design](ingestion-v1.md).
