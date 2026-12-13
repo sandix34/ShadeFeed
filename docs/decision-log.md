@@ -179,3 +179,13 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 **Evidence:** Operator reported 26 passing unit tests; both inspected logs returned zero missed transfer-marker candidates. Rotation evidence supports retaining access to renamed logs for late writes.
 
 **Open:** Parser edge cases, durable source identity and checkpoints, retry correlation, permissions, power-loss recovery and performance. See [ingestion design](ingestion-v1.md).
+
+## 2026-12-13 — Persistent SQLite ingestion store
+
+**Status:** Implemented and unit-tested on feature/ingestion-v1; field integration pending.
+
+**Decision:** Use Python sqlite3 with foreign keys, source identity (device, inode, generation), event identity (source_id, byte_offset), and one monotonic checkpoint per source. Store each complete UTF-8 log line and its checkpoint atomically. Reject gaps, overlapping writes and conflicting replay content. Preserve unparsed lines as UNPARSED for initial bench traceability; raw log retention and sensitive-data handling must be reviewed before deployment.
+
+**Evidence:** Operator confirmed 51 passing unit tests, including 24 SQLite tests; simulated rollback and normal disk close/reopen succeeded. Remote SQLite implementation and test file reviewed at commit 11afa2a; no independent execution or physical power-cut validation.
+
+**Open:** Single-writer transaction ownership, actual rotation/generation detection, byte-preserving reader, raw timestamp timezone interpretation, schema migration, permissions, credential exposure prevention, retention and measured resource costs. Next component: Log Reader.
