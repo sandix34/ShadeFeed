@@ -46,6 +46,67 @@ def parse_upload(line):
     result = match.groupdict()
     result["bytes_received"] = int(result["bytes_received"])
     result["speed"] = float(result["speed"])
+    result["event"] = "UPLOAD"
 
     return {**header, **result}
+
+STOR_PATTERN = re.compile(
+    r'FTP command: '
+    r'Client "(?P<client_ip>[^"]+)", '
+    r'"STOR (?P<filename>[^"]+)"'
+)
+
+
+def parse_stor(line):
+    """Extract the beginning of an FTPS transfer attempt."""
+    header = parse_header(line)
+
+    if header is None:
+        return None
+
+    match = STOR_PATTERN.fullmatch(header["message"])
+
+    if match is None:
+        return None
+
+    result = match.groupdict()
+    result["event"] = "STOR"
+
+    return {**header, **result}
+
+RESPONSE_PATTERN = re.compile(
+    r'FTP response: '
+    r'Client "(?P<client_ip>[^"]+)", '
+    r'"(?P<response_code>[1-5][0-9]{2}) '
+    r'(?P<response_text>[^"]*)"'
+)
+
+
+def parse_response(line):
+    """Extract an FTP protocol response."""
+    header = parse_header(line)
+
+    if header is None:
+        return None
+
+    match = RESPONSE_PATTERN.fullmatch(header["message"])
+
+    if match is None:
+        return None
+
+    result = match.groupdict()
+    result["response_code"] = int(result["response_code"])
+    result["event"] = "FTP_RESPONSE"
+
+    return {**header, **result}
+def parse_line(line):
+    """Parse a supported vsftpd event."""
+
+    for parser in (parse_stor, parse_upload, parse_response):
+        result = parser(line)
+
+        if result is not None:
+            return result
+
+    return None
 
