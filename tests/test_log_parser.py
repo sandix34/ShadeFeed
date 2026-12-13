@@ -199,6 +199,34 @@ class LogParserTests(unittest.TestCase):
         self.assertIsNone(parse_line("Invalid log line"))
         self.assertIsNone(parse_line(""))
 
+    def test_numeric_robustness(self):
+        maximum = 2**63 - 1
+
+        cases = [
+            ("Normal upload", "1247", "1024", "856.69", True),
+            ("Maximum PID", str(maximum), "1024", "856.69", True),
+            ("PID overflow", str(maximum + 1), "1024", "856.69", False),
+            ("Maximum bytes", "1247", str(maximum), "856.69", True),
+            ("Bytes overflow", "1247", str(maximum + 1), "856.69", False),
+            ("Infinite speed", "1247", "1024", "9" * 400, False),
+            ("Huge PID", "9" * 5000, "1024", "856.69", False),
+            ("Huge bytes", "1247", "9" * 5000, "856.69", False),
+        ]
+
+        for name, pid, size, speed, expected in cases:
+            with self.subTest(name=name):
+                line = (
+                    f'Sun Dec 13 13:45:43 2026 [pid {pid}] '
+                    '[umbra_ftp] OK UPLOAD: Client "192.0.2.10", '
+                    f'"/incoming/test.mp4", {size} bytes, '
+                    f'{speed}Kbyte/sec'
+                )
+
+                result = parse_upload(line)
+                self.assertEqual(result is not None, expected)
+
+
+
 
 if __name__ == "__main__":
     unittest.main()

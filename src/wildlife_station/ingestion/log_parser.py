@@ -1,7 +1,10 @@
 """Parse native vsftpd transfer logs for ShadeFeed."""
 
+import math
 import re
+from unittest import result
 
+MAX_SQLITE_INTEGER = 2**63 - 1
 
 LOG_HEADER = re.compile(
     r'^(?P<timestamp>.+?) '
@@ -19,9 +22,17 @@ def parse_header(line):
         return None
 
     result = match.groupdict()
-    result["pid"] = int(result["pid"])
+
+    try:
+        result["pid"] = int(result["pid"])
+    except (ValueError, OverflowError):
+        return None
+
+    if result["pid"] > MAX_SQLITE_INTEGER:
+        return None
 
     return result
+
 UPLOAD_PATTERN = re.compile(
     r'(?P<status>OK|FAIL) UPLOAD: '
     r'Client "(?P<client_ip>[^"]+)", '
@@ -44,11 +55,23 @@ def parse_upload(line):
         return None
 
     result = match.groupdict()
-    result["bytes_received"] = int(result["bytes_received"])
-    result["speed"] = float(result["speed"])
+
+    try:
+        result["bytes_received"] = int(result["bytes_received"])
+        result["speed"] = float(result["speed"])
+    except (ValueError, OverflowError):
+        return None
+
+    if result["bytes_received"] > MAX_SQLITE_INTEGER:
+        return None
+
+    if not math.isfinite(result["speed"]):
+        return None
+
     result["event"] = "UPLOAD"
 
     return {**header, **result}
+
 
 STOR_PATTERN = re.compile(
     r'FTP command: '
