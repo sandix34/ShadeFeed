@@ -141,3 +141,19 @@ class TestLogScanner(unittest.TestCase):
         ):
             with self.assertRaises(sqlite3.OperationalError):
                 scan_logs(self.connection, self.log_path)
+
+    def test_idle_scan_without_database_changes(self):
+        self.log_path.write_bytes(b"active\n")
+        archive = self.directory / "vsftpd.log.1"
+        archive.write_bytes(b"archive\n")
+
+        scan_logs(self.connection, self.log_path)
+
+        before = self.connection.total_changes
+
+        scan_logs(self.connection, self.log_path)
+
+        self.assertEqual(
+            self.connection.total_changes,
+            before,
+        )

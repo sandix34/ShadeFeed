@@ -105,11 +105,11 @@ def ingest_log_path(connection, path):
                 str(path),
             )
         else:
-            source_id, generation = source
+            source_id, generation, known_path = source
 
         processed = ingest_log(connection, source_id, log_file)
 
-        if source is not None:
+        if source is not None and known_path != str(path):
             register_source(
                 connection,
                 info.st_dev,

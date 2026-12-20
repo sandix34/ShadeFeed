@@ -80,7 +80,7 @@ def register_source(connection, device, inode, generation, path):
 def find_latest_source(connection, device, inode):
     """Return the latest known generation of a log source."""
     return connection.execute("""
-        SELECT id, generation
+        SELECT id, generation, path
         FROM log_sources
         WHERE device = ? AND inode = ?
         ORDER BY generation DESC
