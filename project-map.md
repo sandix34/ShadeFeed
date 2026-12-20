@@ -22,7 +22,7 @@ markmap:
 - Improve
 - Deploy only after validation
 
-## 2. Current status — 11 December 2026
+## 2. Current status — 20 December 2026 (feature/ingestion-v1)
 
 ### Completed
 - Raspberry Pi 5 purchased and initialized
@@ -47,9 +47,15 @@ markmap:
 - Native vsftpd OK/FAIL outcome distinction and live log following tested
 - Logged byte counts matched both reference files; operator read access to current log and reference video verified without sudo
 
+### Implemented and tested within bench scope
+- Incremental binary log reader, parser, SQLite event/checkpoint store, numbered archive scanner, runner and CLI
+- Real historical scans and live event ingestion; persistent restart, SIGINT/SIGTERM and process SIGKILL recovery observed
+- Synthetic targeted transaction interruption and active CLI rename/late-write rotation tested
+- 102 automated test methods passed per operator; no new external Python dependencies
+
 ### Not yet validated
-- Automated ingestion, session/path correlation, stale-file reconciliation and indexing
-- Archived log access, rotation, durable checkpoints, retry handling and dedicated service permissions
+- Transfer/session/path correlation, retries, stale-file reconciliation, video metadata and independent media validation
+- Automatic resolution of ambiguous log generations, inaccessible archive recovery, live-service rotation, power failure and dedicated service permissions
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions
 - Deployment and hardware revalidation of revised RTSP service and frame-count check
 - Exact PoE wiring documentation and full electrical checks
@@ -109,8 +115,8 @@ markmap:
 - Retain RTSP for live viewing and fallback
 - Noctua ingestion: correlate vsftpd outcomes with filesystem events and byte counts
 - Track transfer outcome separately from FFprobe/FFmpeg media quality
-- Preserve failed and unknown transfers; SQLite candidate for durable state
-- Automated ingestion and metadata processing remain to be implemented
+- Preserve failed and unknown transfers; SQLite selected for durable log-event/checkpoint state and initially bench-tested
+- Incremental log ingestion implemented; transfer attempts, metadata processing and full automation remain pending
 - Lower-resolution H.264 stream for analysis
 - Main 4K H.265 stream for selected recordings
 - No unnecessary full-frame 4K transcoding
@@ -159,6 +165,7 @@ markmap:
 - docs/umbra-ftps-revalidation-2026-12-09.md
 - docs/umbra-transfer-validation-2026-12-11.md
 - docs/work-log.md
+- docs/ingestion-v1.md
 
 ### Rules
 - English documentation
