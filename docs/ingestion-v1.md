@@ -56,3 +56,66 @@ Implemented on feature/ingestion-v1 (parser commit 2da3430; SQLite commit 11afa2
 Operator bench validation: 51 passing unittest methods (11 monitor, 16 parser including eight numeric subcases, 24 SQLite). Tests cover source rename simulation, generation reuse, idempotence, foreign keys, rollback via injected checkpoint failure, mixed events and disk close/reopen persistence. Remote code and SQLite tests reviewed; tests not independently rerun. No power-loss qualification claimed.
 
 Next: implement a single-writer binary Log Reader, complete-line boundaries, lossless encoding policy, actual source-generation detection and late writes after rotation. Evaluate raw log sensitivity (including FTP credentials), permissions, retention, schema versioning, storage and durability before deployment. Explicit transaction ownership and concurrent writers remain unqualified; no production database location selected. Transfer correlation and media validation remain separate future components.
+
+## 2026-12-20 — Log ingestion pipeline implementation and bench qualification
+
+**Status:** Implemented through a4ff8db on feature/ingestion-v1; operator reported 102 passing tests. Initial real-log continuous ingestion and process recovery observed on Noctua. Not a complete transfer/media ingestion or field deployment.
+
+### Implementation
+
+- `log_reader.py`: binary incremental complete lines, byte offsets, 64 KiB provisional limit (including newline), strict UTF-8. Invalid encoding or oversized lines raise a source error at the last committed checkpoint; no lossy replacement or skip. The anchor compares the final stored line and offset against the opened file before resuming; size checks detect shrinkage below the checkpoint. A lightweight consistency check, not an absolute file fingerprint.
+- `sqlite_store.py`: latest generation and last-line lookups; existing atomic event/checkpoint transactions retained. New device/inode pairs register generation 1; known pairs select latest registered generation. Mismatches reported, never automatically reset. Reused inodes with coincident anchors/zero checkpoints or changes outside the anchor remain ambiguous. Avoid path updates when unchanged.
+- `log_scanner.py`: numbered uncompressed archives in descending numerical order and active log last; isolate per-file OSError/ValueError; report unsupported formats, inaccessible/missing paths. SQLite errors propagate. Archive order is not guaranteed event chronology; older files can receive late writes. Reopen files each pass; missing archives between passes or retention expiry not tracked durably.
+- `log_runner.py`: serial periodic scan, configurable positive finite delay (5 s provisional), one-shot mode, transition-based reporting. Delay follows scan, so start-to-start includes scan duration; a growing source has no per-cycle work bound yet. Repeated same path/error not logged each cycle; errors not yet persisted.
+- `ingestion_cli.py`: required database path, optional log path, interval, one-shot flag; cooperative SIGINT and SIGTERM at scan/wait boundaries; exit 0 normal termination (including reported source-local issues), 1 handled critical failure, 2 invalid arguments. Private umask for CLI-created files. Single-writer use assumed, not enforced across processes. Camera monitor independent.
+
+### Natural rotation on Noctua
+
+Device 45826. logrotate.service succeeded, start and exit 2026-12-20 13:54:42 CET; service timestamp is not an independently measured rename instant.
+
+| Before | Inode | Bytes | After |
+| --- | ---: | ---: | --- |
+| vsftpd.log | 1699 | 53,561 | vsftpd.log.1 |
+| vsftpd.log.1 | 4893 | 349,111 | vsftpd.log.2 |
+| vsftpd.log.2 | 2311 | 64,024 | vsftpd.log.3 |
+| New file | 732 | 0 | vsftpd.log |
+
+Active, .1 and .2 root:adm 640; .3 root:root 600. Actual scan reported PermissionError for .3 and continued with readable files. No forced rotation or permission change; Runner was not yet executing during natural rotation.
+
+### Real-log and recovery measurements
+
+| Experiment | Observation |
+| --- | --- |
+| Initial memory scan | .2: 3,343; .1: 513; active: 0; .3 inaccessible; total 3,856 |
+| Immediate memory replay | 0 new lines, .3 still inaccessible |
+| Event-type counts | 1,570 FTP_RESPONSE; 143 STOR; 2,001 UNPARSED; 141 OK UPLOAD; 1 FAIL UPLOAD |
+| Three-minute polling, memory | 81 new rows across three lots: 33 FTP_RESPONSE, 3 STOR, 42 UNPARSED, 3 OK UPLOAD |
+| Temporary persistent DB first scan | 4,018 rows; 0.390 s; 811,008 bytes (792 KiB) after close; PID 3670 |
+| Persistent DB reopened | PID 3699; 4,018 before, 23 new, 4,041 after; 0.006 s; quick_check ok |
+| Idle SQL updates before/after optimization | 0 new lines both times; total_changes delta 3 then 0 |
+| Manual CLI SIGINT | 15:09:14.928–15:11:34.957 CET; 28 cycles, 50 new rows, exit 0; inaccessible archive warning once |
+| Manual CLI SIGTERM | 15:13:03.881–15:13:18.884 CET; 3 cycles, 4 new rows, exit 0 |
+| Manual CLI SIGKILL and restart | exit 137, then integrity_check ok, foreign_key_check empty, 4,126 rows before/after, 0 duplicate source positions |
+| Targeted transaction interruption | Linux child killed after INSERT and before checkpoint update; rollback left first row/checkpoint unchanged, replay committed second row exactly once; synthetic files |
+| CLI running during simulated rotation | Separate process, real temporary files, rename while old writer holds descriptor, new active file and late append; three exact expected rows, two sources and exit 0 |
+
+Single bench measurements, not endurance or electrical measurements. Ingestion time differs with data volume and cache state. total_changes measures SQL rows, not disk writes. Counts do not establish completeness, pairing or media integrity; inaccessible history remains a known evidence gap. Actual SIGKILL on the real-log CLI likely occurred between cycles; targeted in-transaction kill used a synthetic fixture. Process failure is not physical power failure.
+
+### Reproduction
+
+Run `python -m unittest discover -s tests -v` from repository root in the active Python environment. See [test inventory](../tests/README.md).
+
+Safe manual example with a private temporary directory and synthetic input:
+
+```bash
+TEST_DIR=$(mktemp -d /tmp/shadefeed-ingestion.XXXXXX)
+printf 'first\n' > "$TEST_DIR/test.log"
+python -m src.wildlife_station.ingestion.ingestion_cli \
+    --db "$TEST_DIR/ingestion.db" --log "$TEST_DIR/test.log" --once
+```
+
+Second invocation should ingest no new lines if fixture unchanged. For real bench logs, specify `--log /var/log/vsftpd.log` (default) only with authorized read access and private disposable DB; never commit/export raw logs or DB. Raw FTP debug logs may contain sensitive fields. After experiments, stop all processes, remove only the explicitly created temporary DB and synthetic log, and remove the now-empty directory. No production DB location, retention or service account selected yet.
+
+### Next development gate (proposal)
+
+Build a transfer manager consuming persistent log events, with durable processing cursor and separate attempt records. First agree correlation rules: match STOR/terminal UPLOAD cautiously using PID, account/client/path context and source chronology, handle missing and ambiguous evidence separately, retain retries as distinct attempts and avoid falsely inferring success. Do not equate event count or server-reported OK with decoded/validated media. Design deterministic fixtures, test unmatched/duplicate/late/out-of-order and restart cases, then integrate size/closure and media checks. Generation ambiguity, evidence-gap tracking, per-cycle work bounds, raw-log policy, least privilege and actual live-service rotation/power-cut qualification remain open before production.
