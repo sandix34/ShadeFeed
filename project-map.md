@@ -51,10 +51,13 @@ markmap:
 - Incremental binary log reader, parser, SQLite event/checkpoint store, numbered archive scanner, runner and CLI
 - Real historical scans and live event ingestion; persistent restart, SIGINT/SIGTERM and process SIGKILL recovery observed
 - Synthetic targeted transaction interruption and active CLI rename/late-write rotation tested
-- 102 automated test methods passed per operator; no new external Python dependencies
+- Conservative transfer correlation, persistent attempts and cursor, monotonic expiry and integrated CLI; 155 real attempts tracked, short real expiry run passed
+- Logical FTPS path resolver and MP4 candidate filter unit-tested
+- 171 automated test methods passed per operator; no new external Python dependencies
 
 ### Not yet validated
-- Transfer/session/path correlation, retries, stale-file reconciliation, video metadata and independent media validation
+- Physical file identity, size/closure/stability, retry and overwrite reconciliation, video metadata and independent media validation
+- Full session identity and cross-source correlation, clock reliability offline, persistent state-transition audit
 - Automatic resolution of ambiguous log generations, inaccessible archive recovery, live-service rotation, power failure and dedicated service permissions
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions
 - Deployment and hardware revalidation of revised RTSP service and frame-count check
@@ -116,7 +119,7 @@ markmap:
 - Noctua ingestion: correlate vsftpd outcomes with filesystem events and byte counts
 - Track transfer outcome separately from FFprobe/FFmpeg media quality
 - Preserve failed and unknown transfers; SQLite selected for durable log-event/checkpoint state and initially bench-tested
-- Incremental log ingestion implemented; transfer attempts, metadata processing and full automation remain pending
+- Incremental log ingestion and transfer attempts implemented and bench-tested; file/metadata processing and production automation remain pending
 - Lower-resolution H.264 stream for analysis
 - Main 4K H.265 stream for selected recordings
 - No unnecessary full-frame 4K transcoding
