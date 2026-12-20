@@ -119,3 +119,44 @@ Second invocation should ingest no new lines if fixture unchanged. For real benc
 ### Next development gate (proposal)
 
 Build a transfer manager consuming persistent log events, with durable processing cursor and separate attempt records. First agree correlation rules: match STOR/terminal UPLOAD cautiously using PID, account/client/path context and source chronology, handle missing and ambiguous evidence separately, retain retries as distinct attempts and avoid falsely inferring success. Do not equate event count or server-reported OK with decoded/validated media. Design deterministic fixtures, test unmatched/duplicate/late/out-of-order and restart cases, then integrate size/closure and media checks. Generation ambiguity, evidence-gap tracking, per-cycle work bounds, raw-log policy, least privilege and actual live-service rotation/power-cut qualification remain open before production.
+
+## 2026-12-20 — Transfer correlation, expiry, integrated runner and file resolver
+
+**Status:** Implemented on feature/ingestion-v1 through c12bbbe; operator reported 171 passing tests. Short real bench observations and synthetic integration tests only; no field or systemd deployment.
+
+### Implementation and evidence
+
+- `transfer_manager.py`: bounded-batch prototype, match STOR and UPLOAD by source ID, same PID, username, client IP, byte-offset order and configured FTPS directory/name. Ambiguity and missing context remain UNKNOWN; unmatched results retained. 221/421 session end marks unresolved attempts UNKNOWN. Retry attempts use distinct STOR IDs. Cross-source matching, full session identity and CWD interpretation remain unresolved.
+- `transfer_store.py`: transfer_attempts, unmatched_outcomes, unmatched_candidates, transfer_cursor tables; foreign keys, state checks, unique outcome event, fixed configured directory. Process increasing event IDs in transactional lots (default 500); state and cursor commit together. Event ID is insertion order, not global chronological order. Cursor must be caught up before expiry. Separate from raw event checkpoint transaction; one writer assumed. Current state only, no full transition audit; no schema migration or retention policy yet.
+- `transfer_expiry.py`: monotonic observation timers, provisional 600 s, grace resets on process restart or loss of source eligibility/backlog. Expiry means UNKNOWN, not failure; late results may reopen expired attempts only when unambiguous. Explicit session closure or ambiguity closes that eligibility. Expired candidates can accumulate; PID reuse and duplicate terminal events remain risks requiring further qualification. No extrapolation to months-long operation.
+- `log_runner.py` / `ingestion_cli.py`: opt-in `--transfer-directory /incoming`, `--transfer-timeout 600`, `--transfer-batch-limit 500`; default retains log-only mode. Each cycle scans logs, correlates one bounded lot, observes only successfully scanned source IDs. `--once` handles a single cycle/lot, not necessarily all backlog. Existing scanner work itself is not bounded per cycle.
+- `file_resolver.py`: logical flat-directory mapping of absolute UPLOAD paths and observed bare STOR filenames to the configured incoming root; reject invalid, noncanonical and outside paths; MP4 extension is a candidate filter, not validation. No file identity/readability, symlink, closure, size, overwrite or media checks implemented by resolver. Configuration root assumed trusted.
+
+| Experiment | Observation |
+| --- | --- |
+| Initial real-data correlation | 153 STOR, 152 terminal outcomes, all 152 matched within readable snapshot; 151 SUCCESS, 1 FAILED, 1 pending; zero unmatched. Not independent proof of correct pairing across all scenarios. |
+| Persistent first batch processing | 4,126 events, nine lots (8 x 500 + 126), 0.139 s; transfer rows and unmatched outcomes identical to prototype; DB 864,256 bytes after close; idle replay 0 and SQL row changes 0; quick_check ok. |
+| Real incremental reopen | First idle reopen unchanged; then 50 and 4 new events, each measured at 0.001 s rounded; cursor 4,126 -> 4,176 -> 4,180; attempts 153 -> 155 -> 155; second pending transitioned to SUCCESS while original remained pending. |
+| Historical missing outcome | Event 670, STOR 9 December 18:37:40, subsequent 150 only in same source/PID; file exists, 19,104,570 bytes, mtime 18:37:58; FFprobe 24 s, two streams, probe score 100; video-only FFmpeg decode exit 0 (real 13.499 s, user 23.824 s, sys 0.129 s), approximately 1.77 core-equivalents average; audio not decoded, no transfer-completeness or power measurement. |
+| Simulated expiry on real-data copy | 0 and 599 s pending, 600 s UNKNOWN, 601 s no further expiration; original opened read-only; integrity_check ok. |
+| Real integrated CLI | 17:07:39.032–17:18:39.163 CET, timeout sends SIGTERM after 660 s, 132 cycles; 17:17:39.152 one expiration; exit 0. .3 PermissionError isolated. No new lines reported during this run. Reopened DB: 155 attempts = 153 SUCCESS, 1 FAILED, 1 UNKNOWN (670), integrity_check ok, foreign_key_check empty. |
+| Incoming inventory | 167 regular readable entries (164 MP4, 3 TXT), 8.235 GiB at snapshot, no symlinks or subdirectories observed. Inventory and logical resolver are not file-level qualification. |
+
+### Clock discontinuity investigation
+
+153 observed successful pairs had wall-clock median 59 s, minimum 1 s, mean 1,109.22 s and maximum 159,505 s; the next highest was 129 s. Adjacent events 2528–2531 in source 1/PID 1136 contain STOR/150 dated 11 December 17:15:34 and OK UPLOAD/226 dated 13 December 13:33:59; filename indicates 13 December 13:33:01, 50,849,476 bytes, reported speed 0.31 Kbyte/s. The operator reported disconnecting between 11 and 13 December sessions. A system clock correction is strongly supported, but no retained system journal directly confirms the 13 December correction. On the 20 December boot, journal initially displayed 13 December, then systemd-timesyncd reported initial synchronization to 20 December 13:08:36 CET at 34.49 s monotonic since boot. Thus wall timestamps and derived transfer speed/duration cannot be assumed reliable. Preserve original timestamps, distinguish monotonic elapsed time and civil time trust, qualify RTC/backup power and offline timestamp reliability separately before deployment. Do not silently normalize historical values.
+
+### Reproduce integrated bench monitoring
+
+Use authorized logs and a private disposable DB; never commit it. The CLI must run from repository root in active venv, one writer at a time:
+
+```bash
+python -m unittest discover -s tests -v
+timeout --preserve-status --signal=TERM --kill-after=20s 660s \\
+  python -m src.wildlife_station.ingestion.ingestion_cli \\
+    --db "${SHADEFEED_TEST_DIR:?}/ingestion.db" \\
+    --transfer-directory /incoming --interval 5 \\
+    --transfer-timeout 600 --transfer-batch-limit 500
+```
+
+Operator reported 171 passing tests; see [test inventory](../tests/README.md). Live synthetic CLI test verified expiry and late success with actual monotonic time and 0.3 s test timeout. No independent test rerun, physical power failure, long-term performance, live-service rotation, automatic file/media validation or animal AI claimed. Next gate: inspect local files without modifying originals, validate identities/size/stability, reconcile retries and missing/overwritten files, automate metadata and selective decode; persistent recording index, retention, safeguards and deployment remain pending.
