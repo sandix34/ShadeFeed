@@ -1,5 +1,6 @@
 """Persist transfer correlation results for ShadeFeed."""
 
+from .transfer_expiry import EXPIRY_REASON
 from pathlib import PurePosixPath
 import sqlite3
 
@@ -139,9 +140,8 @@ def fetch_events(connection, query, parameters):
     finally:
         cursor.close()
 
-
 def find_pending_starts(connection, event):
-    """Find pending attempts within the same log context."""
+    """Find pending or expired attempts in the same context."""
 
     context = event_context(event)
 
@@ -153,25 +153,37 @@ def find_pending_starts(connection, event):
         FROM transfer_attempts AS t
         JOIN log_events AS e
             ON e.id = t.start_event_id
-        WHERE t.state = 'IN_PROGRESS'
+        WHERE (
+            t.state = 'IN_PROGRESS'
+            OR (
+                t.state = 'UNKNOWN'
+                AND t.reason = ?
+            )
+        )
           AND e.source_id = ?
           AND e.pid = ?
           AND e.username = ?
           AND e.client_ip = ?
           AND e.byte_offset < ?
         ORDER BY e.byte_offset
-    """, (*context, event["byte_offset"]))
+    """, (EXPIRY_REASON, *context, event["byte_offset"]))
 
 
 def mark_unknown(connection, start_event_id, reason):
-    """Mark a pending attempt as indeterminate."""
+    """Mark an unresolved attempt as indeterminate."""
 
     connection.execute("""
         UPDATE transfer_attempts
         SET state = 'UNKNOWN', reason = ?
         WHERE start_event_id = ?
-          AND state = 'IN_PROGRESS'
-    """, (reason, start_event_id))
+          AND (
+              state = 'IN_PROGRESS'
+              OR (
+                  state = 'UNKNOWN'
+                  AND reason = ?
+              )
+          )
+    """, (reason, start_event_id, EXPIRY_REASON))
 
 def apply_transfer_event(connection, event, upload_directory):
     """Apply one log event within the current transaction."""
@@ -212,10 +224,23 @@ def apply_transfer_event(connection, event, upload_directory):
 
             connection.execute("""
                 UPDATE transfer_attempts
-                SET state = ?, outcome_event_id = ?
+                SET state = ?,
+                    outcome_event_id = ?,
+                    reason = NULL
                 WHERE start_event_id = ?
-                  AND state = 'IN_PROGRESS'
-            """, (state, event_id, candidates[0]["id"]))
+                  AND (
+                      state = 'IN_PROGRESS'
+                      OR (
+                          state = 'UNKNOWN'
+                          AND reason = ?
+                      )
+                  )
+            """, (
+                state,
+                event_id,
+                candidates[0]["id"],
+                EXPIRY_REASON,
+            ))
 
         else:
             reason = (
@@ -298,3 +323,54 @@ def process_transfer_batch(connection, limit=500):
         """, (events[-1]["id"],))
 
         return len(events)
+
+def expire_pending_attempts(
+    connection,
+    expiry,
+    eligible_source_ids,
+):
+    """Expire observed attempts after log processing catches up."""
+
+    if connection.in_transaction:
+        raise ValueError("An active transaction already exists")
+
+    eligible = set(eligible_source_ids)
+
+    with connection:
+        connection.execute("BEGIN IMMEDIATE")
+
+        cursor = get_transfer_cursor(connection)
+
+        latest_event = connection.execute("""
+            SELECT COALESCE(MAX(id), 0)
+            FROM log_events
+        """).fetchone()[0]
+
+        if cursor != latest_event:
+            expiry.observe([])
+            return 0
+
+        pending = connection.execute("""
+            SELECT t.start_event_id, e.source_id
+            FROM transfer_attempts AS t
+            JOIN log_events AS e
+                ON e.id = t.start_event_id
+            WHERE t.state = 'IN_PROGRESS'
+        """).fetchall()
+
+        observed = [
+            event_id
+            for event_id, source_id in pending
+            if source_id in eligible
+        ]
+
+        expired = expiry.observe(observed)
+
+        for event_id in expired:
+            mark_unknown(
+                connection,
+                event_id,
+                EXPIRY_REASON,
+            )
+
+        return len(expired)
