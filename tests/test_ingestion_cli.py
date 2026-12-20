@@ -1,3 +1,4 @@
+import time
 import sqlite3
 import subprocess
 import sys
@@ -105,3 +106,99 @@ class TestIngestionCLI(unittest.TestCase):
 
             stop.wait(5)
             sleep.assert_called_once_with(5)
+
+    @unittest.skipUnless(
+        sys.platform.startswith("linux"), "Requires Linux"
+    )
+    def test_rotation_during_monitoring(self):
+        from src.wildlife_station.ingestion.sqlite_store import (
+            connect_database,
+            initialize_database,
+        )
+
+        self.log_path.write_bytes(b"first\n")
+
+        with closing(connect_database(self.db_path)) as connection:
+            initialize_database(connection)
+
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "src.wildlife_station.ingestion.ingestion_cli",
+                "--db", str(self.db_path),
+                "--log", str(self.log_path),
+                "--interval", "0.2",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+        try:
+            with closing(sqlite3.connect(self.db_path)) as connection:
+
+                def wait_for_count(expected):
+                    deadline = time.monotonic() + 5
+
+                    while time.monotonic() < deadline:
+                        self.assertIsNone(process.poll())
+
+                        count = connection.execute(
+                            "SELECT COUNT(*) FROM log_events"
+                        ).fetchone()[0]
+
+                        if count >= expected:
+                            return
+
+                        time.sleep(0.05)
+
+                    self.fail("Timed out waiting for log events")
+
+                with self.log_path.open("ab") as old_writer:
+                    wait_for_count(1)
+
+                    archive = self.log_path.with_suffix(".log.1")
+                    self.log_path.rename(archive)
+
+                    self.log_path.write_bytes(b"third\n")
+                    wait_for_count(2)
+
+                    old_writer.write(b"second\n")
+                    old_writer.flush()
+
+                    wait_for_count(3)
+
+        finally:
+            if process.poll() is None:
+                process.terminate()
+
+            try:
+                process.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.communicate()
+                raise
+
+        self.assertEqual(process.returncode, 0)
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            rows = connection.execute("""
+                SELECT s.path, e.raw_line
+                FROM log_events AS e
+                JOIN log_sources AS s ON e.source_id = s.id
+                ORDER BY s.path, e.byte_offset
+            """).fetchall()
+
+            self.assertEqual(rows, [
+                (str(self.log_path), "third\n"),
+                (str(archive), "first\n"),
+                (str(archive), "second\n"),
+            ])
+
+            self.assertEqual(
+                connection.execute(
+                    "SELECT COUNT(*) FROM log_sources"
+                ).fetchone()[0],
+                2,
+            )
