@@ -33,8 +33,11 @@ Never use real secrets or wildlife coordinates in fixtures.
 | test_log_source_integration.py | 7 |
 | test_log_scanner.py | 8 |
 | test_log_runner.py | 9 |
-| test_ingestion_cli.py | 7 |
+| test_ingestion_cli.py | 15 |
 | test_ingestion_crash_recovery.py | 1 |
-| **Total** | **102** |
+| test_transfer_manager.py | 15 |
+| test_transfer_store.py | 32 |
+| test_file_resolver.py | 14 |
+| **Total** | **171** |
 
-Tests use synthetic or temporary inputs; no real camera data or credentials required. Linux-only subprocess SIGKILL and running-CLI rotation tests use private temporary directories and are skipped on unsupported platforms. Coverage includes complete/partial lines, byte offsets, UTF-8 and size bounds, idempotent and persistent replay, truncation and anchor mismatch, source identity and late writes, error isolation, idle SQL updates, periodic execution, CLI parameters, and transactional crash rollback. Operator reported 102 passing tests on Noctua; no independent rerun by reviewer. Manual real-log bench measurements are separate: [ingestion V1 evidence](../docs/ingestion-v1.md). No physical power-cut, field endurance or full transfer/media qualification implied.
+Tests use synthetic or temporary inputs; no real camera data or credentials required. Linux-only subprocess SIGKILL and running-CLI rotation tests use private temporary directories and are skipped on unsupported platforms. Coverage includes complete/partial lines, byte offsets, UTF-8 and size bounds, idempotent and persistent replay, truncation and anchor mismatch, source identity and late writes, error isolation, idle SQL updates, periodic execution, CLI parameters, and transactional crash rollback. Additional coverage includes conservative correlation and retry/ambiguity handling, persistent transfer cursor, injected rollback and disk reopen, monotonic observation/reset and late outcomes, backlog/source eligibility, CLI opt-in and live synthetic expiry followed by late success, logical path validation and MP4 candidate filter. Operator reported 171 passing tests on Noctua; no independent rerun by reviewer. Manual real-log bench measurements are separate: [ingestion V1 evidence](../docs/ingestion-v1.md). No physical power-cut, field endurance or full transfer/media qualification implied.
