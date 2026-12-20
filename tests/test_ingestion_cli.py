@@ -202,3 +202,268 @@ class TestIngestionCLI(unittest.TestCase):
                 ).fetchone()[0],
                 2,
             )
+
+
+    def transfer_args(self):
+        return (
+            "--db", str(self.db_path),
+            "--log", str(self.log_path),
+            "--transfer-directory", "/incoming",
+        )
+
+    def stor_line(self):
+        return (
+            'Sun Dec 13 13:44:46 2026 '
+            '[pid 1247] [umbra_ftp] '
+            'FTP command: Client "192.0.2.10", '
+            '"STOR test.mp4"\n'
+        )
+
+    def upload_line(self, status="OK"):
+        return (
+            'Sun Dec 13 13:45:43 2026 '
+            '[pid 1247] [umbra_ftp] '
+            f'{status} UPLOAD: Client "192.0.2.10", '
+            '"/incoming/test.mp4", 50516144 bytes, '
+            '856.69Kbyte/sec\n'
+        )
+
+    def test_log_only_mode(self):
+        self.log_path.write_text(self.stor_line())
+
+        result = self.run_cli(
+            "--db", str(self.db_path),
+            "--log", str(self.log_path),
+            "--once",
+        )
+
+        self.assertEqual(result.returncode, 0)
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            table = connection.execute("""
+                SELECT name FROM sqlite_master
+                WHERE type = 'table'
+                  AND name = 'transfer_attempts'
+            """).fetchone()
+
+            self.assertIsNone(table)
+
+    def test_transfer_resume_between_processes(self):
+        self.log_path.write_text(self.stor_line())
+
+        first = self.run_cli(
+            *self.transfer_args(), "--once"
+        )
+
+        self.assertEqual(first.returncode, 0, first.stderr)
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            state = connection.execute("""
+                SELECT state FROM transfer_attempts
+            """).fetchone()
+
+            self.assertEqual(state, ("IN_PROGRESS",))
+
+        with self.log_path.open("a") as log:
+            log.write(self.upload_line())
+
+        second = self.run_cli(
+            *self.transfer_args(), "--once"
+        )
+
+        self.assertEqual(second.returncode, 0, second.stderr)
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            rows = connection.execute("""
+                SELECT state, start_event_id, outcome_event_id
+                FROM transfer_attempts
+            """).fetchall()
+
+            self.assertEqual(rows, [("SUCCESS", 1, 2)])
+
+    def test_transfer_batch_limit(self):
+        self.log_path.write_text(
+            self.stor_line() + self.upload_line()
+        )
+
+        args = (
+            *self.transfer_args(),
+            "--transfer-batch-limit", "1",
+            "--once",
+        )
+
+        first = self.run_cli(*args)
+        self.assertEqual(first.returncode, 0, first.stderr)
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            cursor = connection.execute("""
+                SELECT last_event_id FROM transfer_cursor
+            """).fetchone()[0]
+
+            self.assertEqual(cursor, 1)
+
+        second = self.run_cli(*args)
+        self.assertEqual(second.returncode, 0, second.stderr)
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            result = connection.execute("""
+                SELECT state FROM transfer_attempts
+            """).fetchone()
+
+            self.assertEqual(result, ("SUCCESS",))
+
+    def test_invalid_transfer_options(self):
+        cases = [
+            ("--transfer-timeout", "0"),
+            ("--transfer-timeout", "-1"),
+            ("--transfer-timeout", "nan"),
+            ("--transfer-timeout", "inf"),
+            ("--transfer-batch-limit", "0"),
+            ("--transfer-directory", "incoming"),
+            ("--transfer-directory", "/incoming/../other"),
+        ]
+
+        for flag, value in cases:
+            with self.subTest(flag=flag, value=value):
+                result = self.run_cli(
+                    "--db", str(self.db_path),
+                    "--log", str(self.log_path),
+                    flag, value,
+                    "--once",
+                )
+
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(self.db_path.exists())
+
+    def test_transfer_directory_change(self):
+        self.log_path.write_text(self.stor_line())
+
+        first = self.run_cli(
+            *self.transfer_args(), "--once"
+        )
+
+        self.assertEqual(first.returncode, 0, first.stderr)
+
+        second = self.run_cli(
+            "--db", str(self.db_path),
+            "--log", str(self.log_path),
+            "--transfer-directory", "/other",
+            "--once",
+        )
+
+        self.assertEqual(second.returncode, 1)
+        self.assertIn("Ingestion failed", second.stderr)
+
+    def test_failed_transfer_cli(self):
+        self.log_path.write_text(
+            self.stor_line() + self.upload_line("FAIL")
+        )
+
+        result = self.run_cli(
+            *self.transfer_args(), "--once"
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            row = connection.execute("""
+                SELECT state FROM transfer_attempts
+            """).fetchone()
+
+            self.assertEqual(row, ("FAILED",))
+
+    def test_unmatched_upload_cli(self):
+        self.log_path.write_text(self.upload_line())
+
+        result = self.run_cli(
+            *self.transfer_args(), "--once"
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        with closing(sqlite3.connect(self.db_path)) as connection:
+            row = connection.execute("""
+                SELECT reason FROM unmatched_outcomes
+            """).fetchone()
+
+            self.assertEqual(row, ("No matching STOR",))
+
+    @unittest.skipUnless(
+        sys.platform.startswith("linux"), "Requires Linux"
+    )
+    def test_live_expiry_and_late_success(self):
+
+        self.log_path.touch()
+
+        initialized = self.run_cli(
+            *self.transfer_args(), "--once"
+        )
+
+        self.assertEqual(
+            initialized.returncode, 0, initialized.stderr
+        )
+
+        self.log_path.write_text(self.stor_line())
+
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "src.wildlife_station.ingestion.ingestion_cli",
+                *self.transfer_args(),
+                "--interval", "0.05",
+                "--transfer-timeout", "0.3",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+        try:
+            with closing(sqlite3.connect(self.db_path)) as connection:
+
+                def wait_for_state(expected):
+                    deadline = time.monotonic() + 5
+
+                    while time.monotonic() < deadline:
+                        self.assertIsNone(process.poll())
+
+                        row = connection.execute("""
+                            SELECT state
+                            FROM transfer_attempts
+                        """).fetchone()
+
+                        if row == (expected,):
+                            return
+
+                        time.sleep(0.05)
+
+                    self.fail(
+                        f"Timed out waiting for {expected}"
+                    )
+
+                wait_for_state("UNKNOWN")
+
+                with self.log_path.open("a") as log:
+                    log.write(self.upload_line())
+
+                wait_for_state("SUCCESS")
+
+                count = connection.execute("""
+                    SELECT COUNT(*) FROM transfer_attempts
+                """).fetchone()[0]
+
+                self.assertEqual(count, 1)
+
+        finally:
+            if process.poll() is None:
+                process.terminate()
+
+            try:
+                process.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.communicate()
+                raise
+
+        self.assertEqual(process.returncode, 0)
