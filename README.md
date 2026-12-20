@@ -4,7 +4,7 @@
 
 An experimental, autonomous wildlife observation station built to support long-term, low-disturbance field monitoring.
 
-**Project status (11 December 2026):** Native FTPS restored after router replacement; automatic segmentation observed at 100 MB and 50 MB. Native vsftpd logs distinguish successful and failed delivery even when both samples decode and match logged byte counts. Live log monitoring and unprivileged operator access to the current log and reference video were tested. Next: robust ingestion and indexing; archived log access and restart reconciliation remain open. [Latest bench validation](docs/umbra-transfer-validation-2026-12-11.md).
+**Project status (20 December 2026, development branch `feature/ingestion-v1`):** Incremental FTPS log reader, archive scanner, periodic runner and SQLite checkpoints implemented. Short bench tests on Noctua recorded 3,856 historical lines without duplicate replay, detected new live records, recovered after process restart and SIGKILL, and qualified synthetic late-write rotation. Operator reported 102 automated tests passed. Transfer correlation, file/media checks, ambiguous generation handling, production service permissions and power-loss qualification remain open. No field deployment. [Ingestion V1 implementation and evidence](docs/ingestion-v1.md).
 
 **Previous RTSP status (26 November 2026):** Local RTSP reception and initial performance measurements validated. Network and sampled video monitoring implemented. Automatic startup and process-failure recovery were validated for the earlier network-only monitor; the revised RTSP service configuration still requires deployment and hardware revalidation. The latest 10-minute 4K recording decoded to 14,999 frames in 600.007 seconds. Millisecond rounding explains three equal DTS pairs in a separate two-minute capture. Monitor the missing first-packet PTS at capture startup. **The station is not yet autonomous or field-deployed.**
 
@@ -87,6 +87,7 @@ Both traced clips decoded completely. In the two-minute clip, SHA-256 checks con
 
 ## Documentation
 
+- **[Ingestion V1 — architecture, implementation and bench evidence](docs/ingestion-v1.md)** — log reading, SQLite, rotation and recovery tests
 - **[Transfer validation — 11 December 2026](docs/umbra-transfer-validation-2026-12-11.md)** — segmentation, filesystem events, transfer outcomes and access qualification
 - **[Work log](docs/work-log.md)** — recorded session durations and activities
 - **[FTPS revalidation — 9 December 2026](docs/umbra-ftps-revalidation-2026-12-09.md)** — router replacement and video checks
@@ -114,8 +115,10 @@ Umbra produces HEVC 4K MP4 files with AAC audio and delivers them to Noctua via 
 - [x] Initial bench tests of motion rearming and one-minute FTP Postpone
 - [ ] Qualify stationary wildlife, repeated triggers and interrupted-transfer recovery
 - [x] Bench-test native FTPS outcome logs, live monitoring and byte-count agreement
-- [ ] Qualify log rotation, archived log access and least-privilege ingestion service
-- [ ] Implement completed-transfer detection, integrity checks, metadata extraction and indexing
+- [x] Implement and bench-test incremental FTPS log reading, persistent checkpoints and periodic CLI (development branch)
+- [x] Test process restart, targeted transaction interruption and simulated late-write rotation
+- [ ] Qualify actual live-service rotation, ambiguous generations, archived log access and least-privilege ingestion service
+- [ ] Implement transfer correlation, completed-transfer detection, independent file/media integrity checks and metadata indexing
 
 - [ ] Inspect and document the precise PoE connections, supply specifications and wiring
 - [ ] Verify camera firmware and software versions and document Reolink settings
