@@ -11,10 +11,11 @@ Track operator work sessions separately from technical decisions and unattended 
 | 2026-12-11 | Not recorded | Not recorded | 30 min planned; actual unconfirmed | FTPS outcome qualification and permissions |
 | 2026-12-13 | 13:36:25 | 15:49:37 | 2 h 13 min 12 s (reconstructed) | Log rotation investigation, ingestion architecture and initial parser |
 | 2026-12-13 | 15:56:40 | 17:17:14 | 1 h 20 min 34 s (reconstructed) | Parser numeric hardening and persistent SQLite store |
+| 2026-12-20 | 13:15:08 | ~15:29 | ~2 h 14 min (reconstructed) | Log reader, scanner, runner, CLI and recovery tests |
 
-**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s reconstructed = 4 h 21 min 46 s recorded/reconstructed. This is not the total time invested since project inception.
+**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + approximately 2 h 14 min reconstructed on 20 December = approximately 6 h 36 min recorded/reconstructed. This is not the total time invested since project inception.
 
-Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured.
+Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured. On 20 December, the start message is timestamped 13:15:08 CET; the latest exact retrieved conversation timestamp before the final test is 15:23:37 CET. The end of the block is estimated at approximately 15:29 CET from the documentation checkpoint, not an exact message timestamp. No explicit intermediate break was found. The reconstructed interval is not a stopwatch measurement; the following pause is excluded from subsequent work.
 
 ## 2026-12-11 — Acquisition and transfer behavior
 
@@ -66,3 +67,16 @@ Conversation timestamp reconstruction: 15:56:40–17:17:14 local, 1 h 20 min 34 
 - Practiced SQL, primary and foreign keys, UPSERT, parameterized queries, byte offsets, transactions, rollback and temporary databases.
 - Operator confirmed 51 passing tests (11 monitor, 16 parser, 24 SQLite) and clean staged diff check; pushed parser and SQLite commits 2da3430 and 11afa2a. SQLite source and tests independently inspected remotely, not rerun by reviewer.
 - Next: Log Reader integration, rotation and restart handling, sensitive log review, least-privilege access and later transfer correlation. No actual power-cut test or production ingestion validation yet.
+
+## 2026-12-20 — Incremental reader, scanner, runner and recovery (first block)
+
+- Implemented binary complete-line reader with provisional 64 KiB maximum, strict UTF-8, atomic SQLite persistence, size/anchor consistency checks, open-descriptor identity, archive discovery, per-source error isolation, periodic runner, transition-based reporting and CLI with SIGINT/SIGTERM. No new external Python dependencies.
+- Practiced BytesIO, yield, byte offsets vs characters, boundary values, unittest fixtures/mocks, temporary files, subprocesses and signals, fstat, logrotate, SQL aggregation, integrity checks, replay and measured optimization.
+- Natural log rotation observed at logrotate service execution time 13:54:42 CET. Inode 1699 moved to .1; fresh active inode 732. Older .3 inaccessible; no permission changes.
+- Real memory scan: 3,856 lines recorded, zero new on repeat; 141 OK UPLOAD, one FAIL UPLOAD, 143 STOR, 1,570 FTP_RESPONSE, 2,001 UNPARSED. Live three-minute polling: 81 new lines, including three STOR and three OK UPLOAD. Counts are not paired transfers.
+- Persisted 4,018 real rows in 0.390 s in a temporary 811,008-byte database. After closing and reopening with a new PID, 23 new rows in 0.006 s, quick_check ok. Idle SQL row changes measured 3 before optimization and 0 after; added regression test. These are not physical writes.
+- Manual CLI SIGINT: 28 cycles/~140 s/50 new lines; SIGTERM: 3 cycles/~15 s/4 new lines; both exit 0. SIGKILL exit 137, then integrity_check ok, foreign_key_check empty, 4,126 unchanged rows and zero duplicate positions.
+- Targeted SIGKILL between event insertion and checkpoint update passed with synthetic data; rollback and replay restored exactly two expected lines. Actual CLI process with synthetic rename/new active log and write through old descriptor passed.
+- Operator reported 102 passing tests (51 new); 101-test run in 0.818 s captured before final test. Code verified on GitHub through a4ff8db on feature/ingestion-v1; reviewer did not independently rerun. Main unchanged. Private real-log test database remains outside Git; cleanup pending on Noctua.
+
+**Next:** Agree Transfer Manager design; explicitly handle retries, ambiguity, evidence gaps, file/media validation, source generations, raw-log sensitivity, retention, permissions, live-service rotation, physical power loss and endurance. See [detailed ingestion evidence](ingestion-v1.md). No ingestion systemd installation or field deployment yet.
