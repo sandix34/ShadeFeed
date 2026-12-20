@@ -186,3 +186,84 @@ class TestLogReaderIntegration(unittest.TestCase):
                 ).fetchone()[0]
 
                 self.assertEqual(result, 2)
+    def test_truncated_log(self):
+        log_file = BytesIO(b"first\nsecond\n")
+
+        ingest_log(
+            self.connection, self.source_id, log_file
+        )
+
+        truncated_log = BytesIO(b"first\n")
+
+        with self.assertRaisesRegex(ValueError, "smaller"):
+            ingest_log(
+                self.connection, self.source_id, truncated_log
+            )
+
+        self.assertEqual(
+            get_checkpoint(self.connection, self.source_id),
+            13,
+        )
+
+    def test_log_anchor_mismatch(self):
+        log_file = BytesIO(b"first\nsecond\n")
+        ingest_log(self.connection, self.source_id, log_file)
+
+        for content in (
+            b"first\nxxxxxx\n",
+            b"first\nxxxxxx\nthird\n",
+        ):
+            with self.subTest(content=content):
+                replacement = BytesIO(content)
+
+                with self.assertRaisesRegex(ValueError, "mismatch"):
+                    ingest_log(
+                        self.connection, self.source_id, replacement
+                    )
+
+                self.assertEqual(
+                    get_checkpoint(self.connection, self.source_id),
+                    13,
+                )
+
+    def test_missing_log_anchor(self):
+        log_file = BytesIO(b"first\n")
+        ingest_log(self.connection, self.source_id, log_file)
+
+        with self.connection:
+            self.connection.execute(
+                "DELETE FROM log_events WHERE source_id = ?",
+                (self.source_id,),
+            )
+
+        with self.assertRaisesRegex(ValueError, "Missing log anchor"):
+            ingest_log(self.connection, self.source_id, log_file)
+
+    def test_inconsistent_log_anchor(self):
+        log_file = BytesIO(b"first\n")
+        ingest_log(self.connection, self.source_id, log_file)
+
+        with self.connection:
+            self.connection.execute("""
+                UPDATE log_checkpoints
+                SET next_offset = 5
+                WHERE source_id = ?
+            """, (self.source_id,))
+
+        with self.assertRaisesRegex(ValueError, "Inconsistent"):
+            ingest_log(self.connection, self.source_id, log_file)
+
+    def test_utf8_log_anchor(self):
+        log_file = BytesIO("café\n".encode("utf-8"))
+        ingest_log(self.connection, self.source_id, log_file)
+
+        log_file.seek(0, 2)
+        log_file.write(b"second\n")
+
+        self.assertEqual(
+            ingest_log(self.connection, self.source_id, log_file), 1
+        )
+
+        self.assertEqual(
+            get_checkpoint(self.connection, self.source_id), 13
+        )

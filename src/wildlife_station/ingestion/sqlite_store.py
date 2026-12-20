@@ -90,6 +90,16 @@ def get_checkpoint(connection, source_id):
 
     return result[0]
 
+def get_log_anchor(connection, source_id):
+    """Return the last stored log line and its byte offset."""
+    return connection.execute("""
+        SELECT byte_offset, raw_line
+        FROM log_events
+        WHERE source_id = ?
+        ORDER BY byte_offset DESC
+        LIMIT 1
+    """, (source_id,)).fetchone()
+
 def _update_checkpoint(connection, source_id, next_offset):
     """Advance a checkpoint within the current transaction."""
     connection.execute("""
