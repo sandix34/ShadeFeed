@@ -77,6 +77,16 @@ def register_source(connection, device, inode, generation, path):
 
     return result[0]
 
+def find_latest_source(connection, device, inode):
+    """Return the latest known generation of a log source."""
+    return connection.execute("""
+        SELECT id, generation
+        FROM log_sources
+        WHERE device = ? AND inode = ?
+        ORDER BY generation DESC
+        LIMIT 1
+    """, (device, inode)).fetchone()
+
 def get_checkpoint(connection, source_id):
     """Return the next byte offset for a log source."""
     result = connection.execute("""

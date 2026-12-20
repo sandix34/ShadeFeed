@@ -1,9 +1,11 @@
 """Read FTPS log files incrementally for ShadeFeed."""
-
+import os
 from .log_parser import parse_line
 from .sqlite_store import (
+    find_latest_source,
     get_checkpoint,
     get_log_anchor,
+    register_source,
     store_event,
 )
 
@@ -84,3 +86,36 @@ def ingest_log(connection, source_id, log_file):
         processed += 1
 
     return processed
+
+def ingest_log_path(connection, path):
+    """Identify an open log file and ingest its complete lines."""
+    with open(path, "rb") as log_file:
+        info = os.fstat(log_file.fileno())
+
+        source = find_latest_source(
+            connection, info.st_dev, info.st_ino
+        )
+
+        if source is None:
+            source_id = register_source(
+                connection,
+                info.st_dev,
+                info.st_ino,
+                1,
+                str(path),
+            )
+        else:
+            source_id, generation = source
+
+        processed = ingest_log(connection, source_id, log_file)
+
+        if source is not None:
+            register_source(
+                connection,
+                info.st_dev,
+                info.st_ino,
+                generation,
+                str(path),
+            )
+
+        return source_id, processed
