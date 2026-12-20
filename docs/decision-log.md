@@ -189,3 +189,15 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 **Evidence:** Operator confirmed 51 passing unit tests, including 24 SQLite tests; simulated rollback and normal disk close/reopen succeeded. Remote SQLite implementation and test file reviewed at commit 11afa2a; no independent execution or physical power-cut validation.
 
 **Open:** Single-writer transaction ownership, actual rotation/generation detection, byte-preserving reader, raw timestamp timezone interpretation, schema migration, permissions, credential exposure prevention, retention and measured resource costs. Next component: Log Reader.
+
+## 2026-12-20 — Incremental, conservative log reading and periodic reconciliation
+
+**Status:** Implemented and tested on feature/ingestion-v1 through a4ff8db. Real-log scans, short periodic ingestion and restart experiments observed on Noctua; rotation during CLI execution tested with synthetic files.
+
+**Decision:** Use open-descriptor fstat identity, device/inode/generation, complete binary lines and strict UTF-8, atomic SQLite event/checkpoint writes and bounded (provisional 64 KiB) line read. Validate file size and last stored line before resume. Revisit numbered archives each cycle; isolate source-specific errors, propagate database failures, report unsupported archives and do not silently reset checkpoints or create a new generation for ambiguous mismatches. Track only actually changed source paths.
+
+**Rationale:** Native rotation preserves inodes under renamed paths and can receive late writes. Incremental polling avoids relying solely on notification delivery. Real idle scan SQL row changes fell from three to zero after path-update optimization; physical write and power savings are not yet measured. Five-second delay is provisional.
+
+**Evidence:** 3,856 real historical lines recorded, zero new on immediate replay; 81 real live rows in three-minute experiment; persistent DB reopened and ingested 23 new lines without archive replay. Manual SIGINT/SIGTERM exit 0; real CLI SIGKILL exit 137 followed by clean database checks and 4,126 unchanged rows. Synthetic targeted SIGKILL within a transaction rolled back and replayed the missing row; synthetic rotation in running CLI preserved two source identities and three expected events. Operator reported 102 tests passed.
+
+**Open:** Detect/qualify reused inodes and other ambiguous source changes durably, protect raw logs, enforce single writer, track evidence gaps and retention, bound cycle work, set least-privilege service permissions, qualify actual rotation during deployed operation, power loss and endurance. Next: transfer-attempt correlation with conservative uncertainty and retry handling. See [detailed evidence and limitations](ingestion-v1.md).
