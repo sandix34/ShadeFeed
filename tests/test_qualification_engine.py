@@ -615,5 +615,160 @@ class TestQualificationEngine(unittest.TestCase):
         self.runner.assert_called_once()
 
 
+    def recovery_cycle(self, now, logs_ready=True):
+        return self.cycle(
+            now,
+            logs_ready=logs_ready,
+            recovery_only=True,
+            offline_confirmed=True,
+        )
+
+    def test_recovery_requires_explicit_confirmation(self):
+        self.create_file(state="NO_LOG")
+
+        with self.assertRaises(ValueError):
+            self.cycle(
+                0,
+                recovery_only=True,
+            )
+
+        self.runner.assert_not_called()
+
+    def test_recovery_preserves_no_log_evidence(self):
+        self.create_file(state="NO_LOG")
+
+        self.recovery_cycle(0)
+        report = self.recovery_cycle(15)
+
+        self.assertEqual(report["qualified"], 1)
+        self.assertEqual(report["deep_decodes"], 1)
+        self.assertEqual(report["DECODE_OK"], 1)
+
+        row = self.connection.execute("""
+            SELECT transfer_evidence, status
+            FROM qualification_results
+        """).fetchone()
+
+        self.assertEqual(
+            tuple(row),
+            ("NO_LOG", "DECODE_OK"),
+        )
+
+    def test_recovery_cache_survives_restart(self):
+        self.create_file(state="NO_LOG")
+
+        self.recovery_cycle(0)
+        self.recovery_cycle(15)
+
+        self.engine = self.make_engine()
+
+        self.recovery_cycle(20)
+        report = self.recovery_cycle(35)
+
+        self.assertEqual(report["cache_hits"], 1)
+        self.assertEqual(report["qualified"], 0)
+        self.assertEqual(self.record_count(), 1)
+
+        self.runner.assert_called_once()
+
+    def test_normal_mode_does_not_reuse_recovery_cache(self):
+        self.create_file(state="NO_LOG")
+
+        self.recovery_cycle(0)
+        self.recovery_cycle(15)
+
+        report = self.cycle(20)
+
+        self.assertEqual(report["stable"], 0)
+        self.assertEqual(report["waiting"], 1)
+
+        report = self.cycle(35)
+
+        self.assertEqual(report["unconfirmed"], 1)
+        self.assertEqual(report["cache_hits"], 0)
+        self.assertEqual(report["qualified"], 0)
+
+        self.runner.assert_called_once()
+
+    def test_recovery_skips_unsupported_transfer_states(self):
+        self.create_file("success.mp4", state="SUCCESS")
+        self.create_file("failed.mp4", state="FAILED")
+        self.create_file("active.mp4", state="IN_PROGRESS")
+
+        self.create_file("ambiguous.mp4", state="SUCCESS")
+        self.create_file("ambiguous.mp4", state="SUCCESS")
+
+        self.recovery_cycle(0)
+        report = self.recovery_cycle(15)
+
+        self.assertEqual(report["recovery_skipped"], 2)
+        self.assertEqual(report["waiting"], 1)
+        self.assertEqual(report["unconfirmed"], 1)
+        self.assertEqual(report["qualified"], 0)
+
+        self.runner.assert_not_called()
+
+    def test_unknown_transfer_can_be_recovered(self):
+        self.create_file(state="IN_PROGRESS")
+
+        with self.connection:
+            self.connection.execute("""
+                UPDATE transfer_attempts
+                SET state = 'UNKNOWN',
+                    reason = 'No upload outcome before timeout'
+                WHERE state = 'IN_PROGRESS'
+            """)
+
+        self.recovery_cycle(0)
+        report = self.recovery_cycle(15)
+
+        self.assertEqual(report["DECODE_OK"], 1)
+
+        row = self.connection.execute("""
+            SELECT transfer_evidence, status
+            FROM qualification_results
+        """).fetchone()
+
+        self.assertEqual(
+            tuple(row),
+            ("UNKNOWN", "DECODE_OK"),
+        )
+
+    def test_recovery_respects_decoding_budget(self):
+        for number in range(3):
+            self.create_file(
+                filename=f"unknown_{number}.mp4",
+                state="NO_LOG",
+            )
+
+        self.recovery_cycle(0)
+        report = self.recovery_cycle(15)
+
+        self.assertEqual(report["qualified"], 1)
+        self.assertEqual(report["deep_decodes"], 1)
+        self.assertEqual(report["budget_skipped"], 2)
+
+        report = self.recovery_cycle(20)
+
+        self.assertEqual(report["qualified"], 1)
+        self.assertEqual(report["cache_hits"], 1)
+        self.assertEqual(report["budget_skipped"], 1)
+
+    def test_recovery_requires_available_logs(self):
+        self.create_file(state="NO_LOG")
+
+        self.recovery_cycle(0)
+
+        report = self.recovery_cycle(
+            15,
+            logs_ready=False,
+        )
+
+        self.assertEqual(report["blocked"], 1)
+        self.assertEqual(report["qualified"], 0)
+
+        self.runner.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

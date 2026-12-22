@@ -54,6 +54,11 @@ from .qualification_retry import (
     RetryDecision,
 )
 
+from .qualification_recovery import (
+    is_recovery_candidate,
+    find_recovered_qualification,
+)
+
 
 class QualificationEngine:
     """Process stable media without unbounded decoding work."""
@@ -118,6 +123,7 @@ class QualificationEngine:
 
         self._deferred = {}
         self._last_processed = None
+        self._recovery_mode = None
 
         initialize_qualification_store(
             self.connection
@@ -143,8 +149,29 @@ class QualificationEngine:
             ]
         )
 
-    def run_cycle(self, *, logs_ready, stop_event=None):
+    def run_cycle(
+        self,
+        *,
+        logs_ready,
+        stop_event=None,
+        recovery_only=False,
+        offline_confirmed=False,
+    ):
         """Run one bounded qualification cycle."""
+
+        if type(recovery_only) is not bool:
+            raise ValueError('Invalid recovery mode')
+
+        if recovery_only and offline_confirmed is not True:
+            raise ValueError('Offline recovery requires explicit confirmation')
+
+        if (
+            self._recovery_mode is not None
+            and self._recovery_mode != recovery_only
+        ):
+            self.tracker.reset()
+
+        self._recovery_mode = recovery_only
 
         report = Counter({
             "inspected": 0,
@@ -152,6 +179,7 @@ class QualificationEngine:
             "stable": 0,
             "waiting": 0,
             "unconfirmed": 0,
+            "recovery_skipped": 0,
             "cache_hits": 0,
             "deferred": 0,
             "retry_cooldown": 0,
@@ -248,13 +276,22 @@ class QualificationEngine:
                 report["waiting"] += 1
                 continue
 
-            # Automatic qualification initially requires
-            # an explicit terminal transfer outcome.
-            if evidence.evidence not in (
+            if recovery_only:
+                if not is_recovery_candidate(evidence):
+                    if evidence.evidence in (
+                        TransferEvidence.SUCCESS,
+                        TransferEvidence.FAILED,
+                    ):
+                        report['recovery_skipped'] += 1
+                    else:
+                        report['unconfirmed'] += 1
+                    continue
+
+            elif evidence.evidence not in (
                 TransferEvidence.SUCCESS,
                 TransferEvidence.FAILED,
             ):
-                report["unconfirmed"] += 1
+                report['unconfirmed'] += 1
                 continue
 
             size = compare_received_size(
@@ -276,16 +313,25 @@ class QualificationEngine:
                 report["waiting"] += 1
                 continue
 
-            cached = find_reusable_qualification(
-                self.connection,
-                path,
-                snapshot,
-                evidence.evidence,
-                evidence.received_bytes,
-                plan,
-                start_event_id=evidence.start_event_id,
-                outcome_event_id=evidence.outcome_event_id,
-            )
+            if recovery_only:
+                cached = find_recovered_qualification(
+                    self.connection,
+                    path,
+                    snapshot,
+                    evidence,
+                    plan,
+                )
+            else:
+                cached = find_reusable_qualification(
+                    self.connection,
+                    path,
+                    snapshot,
+                    evidence.evidence,
+                    evidence.received_bytes,
+                    plan,
+                    start_event_id=evidence.start_event_id,
+                    outcome_event_id=evidence.outcome_event_id,
+                )
 
             if cached is not None:
                 report["cache_hits"] += 1
