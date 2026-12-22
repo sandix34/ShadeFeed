@@ -49,6 +49,11 @@ from .qualification_cache import (
     find_reusable_qualification,
 )
 
+from .qualification_retry import (
+    QualificationRetryGate,
+    RetryDecision,
+)
+
 
 class QualificationEngine:
     """Process stable media without unbounded decoding work."""
@@ -65,6 +70,7 @@ class QualificationEngine:
         max_observation_gap=60.0,
         retry_seconds=60.0,
         clock=None,
+        max_retries=3,
     ):
         self.connection = connection
         self.root = Path(incoming_root)
@@ -105,6 +111,11 @@ class QualificationEngine:
             max_observation_gap=max_observation_gap,
         )
 
+        self.retry_gate = QualificationRetryGate(
+            retry_seconds=retry_seconds,
+            max_retries=max_retries,
+        )
+
         self._deferred = {}
         self._last_processed = None
 
@@ -143,6 +154,9 @@ class QualificationEngine:
             "unconfirmed": 0,
             "cache_hits": 0,
             "deferred": 0,
+            "retry_cooldown": 0,
+            "review_hold": 0,
+            "retry_limit": 0,
             "budget_skipped": 0,
             "qualified": 0,
             "deep_decodes": 0,
@@ -202,6 +216,8 @@ class QualificationEngine:
             snapshots,
             now=self.clock(),
         )
+
+        self.retry_gate.retain_paths(snapshots)
 
         self._deferred = {
             path: entry
@@ -274,6 +290,28 @@ class QualificationEngine:
             if cached is not None:
                 report["cache_hits"] += 1
                 self._deferred.pop(path, None)
+                self.retry_gate.forget(path)
+                continue
+
+            decision = self.retry_gate.evaluate(
+                self.connection,
+                path,
+                snapshot,
+                evidence,
+                plan,
+                now=self.clock(),
+            )
+
+            if decision != RetryDecision.ALLOW:
+                report["deferred"] += 1
+
+                counter = {
+                    RetryDecision.COOLDOWN: "retry_cooldown",
+                    RetryDecision.REVIEW: "review_hold",
+                    RetryDecision.RETRY_LIMIT: "retry_limit",
+                }[decision]
+
+                report[counter] += 1
                 continue
 
             context = (
@@ -320,7 +358,7 @@ class QualificationEngine:
                 snapshot,
             )
 
-            record_qualification(
+            record_id = record_qualification(
                 self.connection,
                 path,
                 snapshot,
@@ -339,18 +377,21 @@ class QualificationEngine:
                 report["deep_decodes"] += 1
 
             if result.status == QualificationStatus.RETRY:
-                retry_at = (
-                    self.clock() + self.retry_seconds
+                self.retry_gate.note_retry(
+                    path,
+                    record_id,
+                    now=self.clock(),
                 )
 
-            else:
-                # Avoid repeating unchanged review decisions
-                # or non-cacheable successful qualifications.
-                retry_at = math.inf
+            elif result.status == QualificationStatus.REVIEW:
+                self.retry_gate.forget(path)
 
-            self._deferred[path] = (
-                context,
-                retry_at,
-            )
+            else:
+                # Avoid repeating non-cacheable results
+                # within the current process.
+                self._deferred[path] = (
+                    context,
+                    math.inf,
+                )
 
         return dict(report)

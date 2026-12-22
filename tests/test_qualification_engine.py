@@ -469,5 +469,151 @@ class TestQualificationEngine(unittest.TestCase):
         self.runner.assert_not_called()
 
 
+    def test_persistent_retry_after_engine_restart(self):
+        self.create_file()
+
+        def retry_result(path, plan, snapshot):
+            return QualificationResult(
+                status=QualificationStatus.RETRY,
+                reason="Temporary tool failure",
+                snapshot=snapshot,
+            )
+
+        self.runner.side_effect = retry_result
+
+        self.cycle(0)
+        self.cycle(15)
+
+        self.engine = self.make_engine()
+
+        self.cycle(20)
+        report = self.cycle(35)
+
+        self.assertEqual(report["retry_cooldown"], 1)
+        self.assertEqual(report["qualified"], 0)
+
+        report = self.cycle(94)
+
+        self.assertEqual(report["retry_cooldown"], 1)
+
+        report = self.cycle(95)
+
+        self.assertEqual(report["qualified"], 1)
+        self.assertEqual(self.record_count(), 2)
+
+    def test_retry_limit_blocks_further_processing(self):
+        self.create_file()
+
+        def retry_result(path, plan, snapshot):
+            return QualificationResult(
+                status=QualificationStatus.RETRY,
+                reason="Repeated tool failure",
+                snapshot=snapshot,
+            )
+
+        self.runner.side_effect = retry_result
+
+        self.cycle(0)
+        self.cycle(15)
+        self.cycle(75)
+        self.cycle(135)
+
+        report = self.cycle(195)
+
+        self.assertEqual(report["retry_limit"], 1)
+        self.assertEqual(report["qualified"], 0)
+        self.assertEqual(self.record_count(), 3)
+        self.assertEqual(self.runner.call_count, 3)
+
+        self.engine = self.make_engine()
+
+        self.cycle(200)
+        report = self.cycle(215)
+
+        self.assertEqual(report["retry_limit"], 1)
+        self.assertEqual(self.runner.call_count, 3)
+
+    def test_review_persists_after_engine_restart(self):
+        self.create_file()
+
+        def review_result(path, plan, snapshot):
+            return QualificationResult(
+                status=QualificationStatus.REVIEW,
+                reason="Media requires manual review",
+                snapshot=snapshot,
+            )
+
+        self.runner.side_effect = review_result
+
+        self.cycle(0)
+        self.cycle(15)
+
+        self.engine = self.make_engine()
+
+        self.cycle(20)
+        report = self.cycle(35)
+
+        self.assertEqual(report["review_hold"], 1)
+        self.assertEqual(report["qualified"], 0)
+        self.assertEqual(self.record_count(), 1)
+
+        self.runner.assert_called_once()
+
+    def test_changed_file_releases_review_hold(self):
+        path = self.create_file()
+
+        def review_result(path, plan, snapshot):
+            return QualificationResult(
+                status=QualificationStatus.REVIEW,
+                reason="Media requires manual review",
+                snapshot=snapshot,
+            )
+
+        self.runner.side_effect = review_result
+
+        self.cycle(0)
+        self.cycle(15)
+
+        with path.open("ab") as file:
+            file.write(b"\\x00" * 1024)
+
+        self.runner.side_effect = self.successful_result
+
+        self.cycle(20)
+        report = self.cycle(35)
+
+        self.assertEqual(report["review_hold"], 0)
+        self.assertEqual(report["qualified"], 1)
+        self.assertEqual(report["DECODE_OK"], 1)
+
+        self.assertEqual(self.record_count(), 2)
+
+    def test_configurable_retry_limit(self):
+        self.engine = self.make_engine(
+            max_retries=1,
+        )
+
+        self.create_file()
+
+        def retry_result(path, plan, snapshot):
+            return QualificationResult(
+                status=QualificationStatus.RETRY,
+                reason="Temporary failure",
+                snapshot=snapshot,
+            )
+
+        self.runner.side_effect = retry_result
+
+        self.cycle(0)
+        self.cycle(15)
+
+        report = self.cycle(20)
+
+        self.assertEqual(report["retry_limit"], 1)
+        self.assertEqual(report["qualified"], 0)
+
+        self.runner.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()
