@@ -160,3 +160,43 @@ timeout --preserve-status --signal=TERM --kill-after=20s 660s \\
 ```
 
 Operator reported 171 passing tests; see [test inventory](../tests/README.md). Live synthetic CLI test verified expiry and late success with actual monotonic time and 0.3 s test timeout. No independent test rerun, physical power failure, long-term performance, live-service rotation, automatic file/media validation or animal AI claimed. Next gate: inspect local files without modifying originals, validate identities/size/stability, reconcile retries and missing/overwritten files, automate metadata and selective decode; persistent recording index, retention, safeguards and deployment remain pending.
+
+
+## 2026-12-22 — Physical/media qualification and bounded engine (bench checkpoint)
+
+### Implementation
+
+- `file_snapshot.py`: immutable device/inode/size/mtime_ns/ctime_ns identity, regular-file-only read-only descriptor inspection with no-follow and before/after checks. `file_size_check.py`: MATCH/MISMATCH/UNKNOWN independent of transfer status. No cryptographic content identity implied.
+- `media_probe.py`: bounded FFprobe metadata extraction. `media_decode.py`: selective deep FFmpeg checks; use native timing (passthrough frame mode and demux encoder time base) to avoid the observed null-output timestamp rounding false failures. Before/after snapshot checks and no original modifications.
+- `qualification_policy.py` / `qualification_runner.py`: WAIT, REVIEW, PROBE or PROBE_AND_DECODE based on readiness, transfer evidence, byte count and optional sampling; result statuses WAIT/RETRY/REVIEW/METADATA_OK/DECODE_OK. Successful metadata inspection is not equivalent to full decode or original completeness.
+- `qualification_store.py`: append-only SQLite result history with file fingerprint, evidence references, action, version and nested JSON. `qualification_cache.py`: latest record only, exact fingerprint/context/plan/version and explicit SUCCESS or FAILED evidence; no reuse for NO_LOG/UNKNOWN/AMBIGUOUS/IN_PROGRESS or negative results.
+- `file_stability.py`: monotonic observation; provisional 15 s unchanged, maximum gap 60 s; reset on change, disappearance, interruption or time regression. Stability is not proof of transfer closure.
+- `transfer_evidence.py`: read-only index restricted to configured camera account/directory; active transfer precedence, ambiguity and unmatched outcomes handled conservatively, lookup blocked when correlation cursor lags stored events. Cursor equality does not prove that inaccessible log files or unobserved writes are absent.
+- `qualification_engine.py`: opt-in standalone cycles with explicit caller-supplied log readiness, maximum 4 new qualifications and 1 deep qualification per cycle, sequential execution, rotating order, 60 s retry delay, in-memory review/retry suppression. Automatic work currently requires terminal FTP evidence; uncertain stock is retained for separate recovery. No continuous log-runner integration yet; synchronous decode can block a cycle.
+
+### Real stock evidence (camera disconnected)
+
+| Observation | Result |
+| --- | --- |
+| Disk inventory | 164 MP4, 3 TXT; no empty videos; 8.235 GiB video |
+| Accessible log reconstruction | 4,180 events; 153 SUCCESS (one non-video), 1 FAILED, 1 IN_PROGRESS; .3 inaccessible |
+| File evidence / sizes | 152 SUCCESS/MATCH; 1 FAILED/MATCH; 1 IN_PROGRESS/UNKNOWN; 10 NO_LOG/UNKNOWN |
+| Metadata sweep | 164/164 OK, HEVC 3840x2160, AAC, median duration 64 s, total 197.63 min |
+| FFprobe time | 23.804 s total; median 0.141 s; maximum 0.183 s |
+| Historical failed / unresolved clip sample decode | 23.124 s / 13.465 s (initial tests); decodability is not FTPS success or full event coverage |
+| Timestamp diagnostics | Two false null-muxer DTS failures corrected by native timing; rerun 31.342 s and 31.619 s, OK; input packet diagnostics found no missing PTS/DTS, repeated/decreasing DTS, or duplicate PTS in those samples |
+| Persisted four-case sample | METADATA_OK, DECODE_OK, DECODE_OK, WAIT; 54.386 s; integrity OK; no FK violations |
+| Cache four-case lookup | 2 hits, 2 misses; 9.313 ms; zero SQL row changes |
+| Real stability scan | 164 stable after 15.037 s, 0 errors; ~7–11 ms scan |
+| Growth simulation | Stable after 15.001 s unchanged, total 25.005 s |
+| Evidence index and scan | 155 paths; build 0.026084 s; total 0.039491 s; 0 row changes |
+| Five engine cycles | 8 new records; active cycle ~0.457 s; 20.988 s elapsed |
+| Subsequent stock catch-up | 143 new records, 40 cycles, 211.711 s; 155 total history rows (152 METADATA_OK, 2 DECODE_OK, 1 WAIT) |
+| Idle engine cycle | 153 cache hits, 0 new qualifications, 0 row changes, 0.046 s |
+| New Python process | Four observations; final cycle 153 cache hits, 0 new qualifications, 0 row changes, 0.044764 s |
+
+The 155 history rows are not 155 distinct accepted videos: a NO_LOG sample was previously decoded and remains excluded from automatic cache reuse, and the historical IN_PROGRESS sample has a WAIT record. Final automatic stock state: 153 reusable qualifications, 10 unconfirmed, 1 waiting. Original files untouched, temporary SQLite outside Git. Operator reported 349 passing tests; no independent rerun on Noctua. No measured electrical savings. The 22 December tests are not live FTP acquisition, sustained endurance or physical reboot evidence.
+
+### Remaining integration work
+
+Define persistent retry/review scheduling and uncertain-file recovery without claiming missing evidence proves completion. Integrate with fresh log scans and source health, manage concurrent arrival and file changes, separate long decoding from log collection, bound history/index growth and retention, verify restart/power loss, live rotations and dedicated least-privilege permissions. Deploy systemd only after live integration/endurance validation. Native animal-event filtering, energy sizing and field deployment remain separate open work.
