@@ -4,7 +4,7 @@
 
 An experimental, autonomous wildlife observation station built to support long-term, low-disturbance field monitoring.
 
-**Project status (22 December 2026, development branch `feature/ingestion-v1`):** Incremental FTPS ingestion, persistent SQLite transfer tracking, read-only file and media qualification, versioned qualification history, cache, monotonic stability, evidence index and bounded qualification engine implemented and bench-tested. On 164 existing MP4 files (camera disconnected), 153 qualifications were reusable after stock catch-up and Python-process restart; 10 files lacked accessible log evidence and 1 remained in progress in the test database. All 164 passed metadata inspection, not full decoding. Operator reported 349 automated tests passed. Continuous ingestion/qualification integration, persistent retry and uncertain-file recovery, full rotation/recovery, permissions, systemd and endurance remain open. No field deployment. [Ingestion V1 implementation and evidence](docs/ingestion-v1.md).
+**Project status (22 December 2026, development branch `feature/ingestion-v1`):** Incremental FTPS ingestion, SQLite transfer tracking, read-only media qualification, versioned history, cache, stability, evidence index, bounded engine, durable retry/review holds and explicit offline recovery implemented and bench-tested. On 164 existing MP4 files (camera disconnected), 152 have metadata-only qualification, 11 passed deep decoding (one FAILED, ten NO_LOG), and 1 remains WAIT; transfer evidence preserved. Operator reported 399 automated tests passed. Continuous ingestion/qualification integration, long-job isolation, operator review/pending-transfer handling, full rotation/recovery, permissions, systemd and endurance remain open. No field deployment. [Ingestion V1 implementation and evidence](docs/ingestion-v1.md).
 
 **Previous RTSP status (26 November 2026):** Local RTSP reception and initial performance measurements validated. Network and sampled video monitoring implemented. Automatic startup and process-failure recovery were validated for the earlier network-only monitor; the revised RTSP service configuration still requires deployment and hardware revalidation. The latest 10-minute 4K recording decoded to 14,999 frames in 600.007 seconds. Millisecond rounding explains three equal DTS pairs in a separate two-minute capture. Monitor the missing first-packet PTS at capture startup. **The station is not yet autonomous or field-deployed.**
 
@@ -122,7 +122,8 @@ Umbra produces HEVC 4K MP4 files with AAC audio and delivers them to Noctua via 
 - [x] Implement and unit-test logical FTPS file-path resolution
 - [x] Implement and bench-test read-only file identity, byte counts, monotonic stability, FFprobe and selective FFmpeg checks
 - [x] Implement persistent qualification history, conservative cache, evidence index and bounded engine; validate disconnected-camera stock and process restart
-- [ ] Integrate live log scanning and qualification, persist retry/review scheduling, recover unconfirmed files, verify overwrite/closure and concurrent reception, recording index and retention
+- [x] Implement persistent retry/review holds and explicit offline recovery; all ten NO_LOG sample stock videos decoded, evidence preserved
+- [ ] Integrate live log scanning and qualification, isolate long jobs, provide operator review/reset, resolve historical pending attempt safely, verify overwrite/closure and concurrent reception, recording index and retention
 - [ ] Qualify offline clock reliability, real power-loss recovery, ingestion systemd and endurance
 
 - [ ] Inspect and document the precise PoE connections, supply specifications and wiring
