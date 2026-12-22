@@ -22,7 +22,7 @@ markmap:
 - Improve
 - Deploy only after validation
 
-## 2. Current status — 20 December 2026 (feature/ingestion-v1)
+## 2. Current status — 22 December 2026 (feature/ingestion-v1)
 
 ### Completed
 - Raspberry Pi 5 purchased and initialized
@@ -53,10 +53,14 @@ markmap:
 - Synthetic targeted transaction interruption and active CLI rename/late-write rotation tested
 - Conservative transfer correlation, persistent attempts and cursor, monotonic expiry and integrated CLI; 155 real attempts tracked, short real expiry run passed
 - Logical FTPS path resolver and MP4 candidate filter unit-tested
-- 171 automated test methods passed per operator; no new external Python dependencies
+- Physical snapshots, transfer size checks, FFprobe metadata, selective FFmpeg deep decoding, qualification policy/runner and SQLite history
+- Latest-record cache, monotonic stability, read-only transfer evidence index and bounded qualification engine
+- Existing stock bench: 164 MP4 files, 153 reusable qualifications after process restart, zero idle SQLite row changes, 10 unconfirmed and 1 waiting
+- 349 automated test methods passed per operator; no new external Python dependencies
 
 ### Not yet validated
-- Physical file identity, size/closure/stability, retry and overwrite reconciliation, video metadata and independent media validation
+- Live concurrent FTP closure/stability, retry/overwrite reconciliation, persistent retry/review scheduling and uncertain-file recovery
+- Continuous log/qualification orchestration, long-job isolation, media recording index and retention
 - Full session identity and cross-source correlation, clock reliability offline, persistent state-transition audit
 - Automatic resolution of ambiguous log generations, inaccessible archive recovery, live-service rotation, power failure and dedicated service permissions
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions
@@ -119,7 +123,7 @@ markmap:
 - Noctua ingestion: correlate vsftpd outcomes with filesystem events and byte counts
 - Track transfer outcome separately from FFprobe/FFmpeg media quality
 - Preserve failed and unknown transfers; SQLite selected for durable log-event/checkpoint state and initially bench-tested
-- Incremental log ingestion and transfer attempts implemented and bench-tested; file/metadata processing and production automation remain pending
+- Incremental log ingestion, transfer attempts, file/media processing and bounded qualification engine implemented and bench-tested separately; production orchestration remains pending
 - Lower-resolution H.264 stream for analysis
 - Main 4K H.265 stream for selected recordings
 - No unnecessary full-frame 4K transcoding
