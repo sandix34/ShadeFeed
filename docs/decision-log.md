@@ -234,3 +234,14 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 **Rationale:** Avoid repeated analysis, preserve originals and limit work on the Raspberry Pi. Bench catch-up completed with 153 reusable qualifications and idle cycle 0.046 s; no electrical savings measured.
 
 **Consequence:** Parameters remain provisional. Persistent retry/review policy, recovery of uncertain files, independent long-job execution, log source health, live FTP/rotation and endurance must be validated before permanent service deployment. No physical power-loss qualification yet.
+
+
+## 2026-12-22 — Durable retry holds and explicit offline recovery
+
+**Status:** Implemented, tested with simulated qualification results and offline real stock recovery; live integration pending.
+
+**Decision:** Use existing qualification history for unchanged REVIEW holds and a provisional limit of three consecutive matching RETRY records. Delay technical retry 60 s monotonic, restart the safety delay after process restart and permit reconsideration when context or version changes. Separately permit NO_LOG/UNKNOWN recovery only with explicit operator confirmation of offline state and log readiness; deep decoding and separate exact-context cache required. Preserve FTP evidence, keep IN_PROGRESS waiting, and do not automatically recover AMBIGUOUS files.
+
+**Rationale:** Constrain repeated expensive work and avoid confusing technical decodability with transfer success or original completeness. Offline recovery of all ten NO_LOG videos succeeded (nine additional decodes, one cached), while the unresolved transfer remained held.
+
+**Consequence:** No automatic online recovery or deletion; manual hold override/review workflow, automatic source readiness, long-job isolation, live acquisition tests, dedicated service setup and endurance remain pending. Parameters provisional; no measured electrical savings.
