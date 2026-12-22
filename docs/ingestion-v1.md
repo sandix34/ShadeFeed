@@ -200,3 +200,21 @@ The 155 history rows are not 155 distinct accepted videos: a NO_LOG sample was p
 ### Remaining integration work
 
 Define persistent retry/review scheduling and uncertain-file recovery without claiming missing evidence proves completion. Integrate with fresh log scans and source health, manage concurrent arrival and file changes, separate long decoding from log collection, bound history/index growth and retention, verify restart/power loss, live rotations and dedicated least-privilege permissions. Deploy systemd only after live integration/endurance validation. Native animal-event filtering, energy sizing and field deployment remain separate open work.
+
+
+## 2026-12-22 — Persistent retry policy and controlled offline recovery (18:51 checkpoint)
+
+- `qualification_retry.py`: read-only latest matching history with same physical identity, evidence/reference/size, plan/reason and version. Durable REVIEW hold and suspension after three consecutive matching RETRY records. Monotonic 60 s cooldown after retry; fresh safety delay after a process restart. Context change/version change allows requalification. Positive non-cacheable suppression is still process-local; explicit operator review/resume workflow remains to be implemented.
+- `qualification_recovery.py`: separate cache for latest DECODE_OK result with exactly matching NO_LOG or UNKNOWN evidence and context; no metadata-only reuse. `QualificationEngine.run_cycle(recovery_only=True, offline_confirmed=True, logs_ready=True)` is an explicit operator-confirmed offline mode. It preserves FTP evidence, skips successful/failed terminal transfers, holds IN_PROGRESS, does not automatically recover AMBIGUOUS, resets observations on mode change, and uses the same budgets and retry gate. Normal mode does not consult the recovery cache. Offline status is asserted by operator, not sensed automatically.
+- Operator reported 399 passing unittest methods; tests use synthetic inputs and mocked media results for engine integration; no independent rerun on Noctua. Real stock recovery: 16 cycles, 9 new qualifications, 353.534 s, 155 → 164 history rows, final 10 recovery cache hits, 1 waiting, integrity_check OK and foreign_key_check empty.
+
+| FTP evidence | Media qualification | Stock count |
+| --- | --- | ---: |
+| SUCCESS | METADATA_OK | 152 |
+| FAILED | DECODE_OK | 1 |
+| NO_LOG | DECODE_OK | 10 |
+| IN_PROGRESS | WAIT | 1 |
+
+163/164 positive at their recorded qualification level; 152 metadata-only and 11 deeply decoded. NO_LOG remains NO_LOG and FAILED remains FAILED. These results supersede the earlier stock qualification counts only for the explicit offline recovery checkpoint. Normal cache still has 153 reusable results. All ten NO_LOG videos passed deep decoding; one old IN_PROGRESS attempt remains intentionally held. No proof of original clip/event completeness; no live acquisition or electrical consumption measurements.
+
+**Next:** Connect fresh log scanning/source eligibility to bounded qualification; isolate long jobs, implement documented operator review/reset and safe pending transfer handling; test concurrent FTP and rotation, persistent restart and real power loss, permissions, retention, indexing growth, systemd and endurance. Field AI filtering, networking and power design remain separate work.
