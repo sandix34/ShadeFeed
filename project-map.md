@@ -56,10 +56,11 @@ markmap:
 - Physical snapshots, transfer size checks, FFprobe metadata, selective FFmpeg deep decoding, qualification policy/runner and SQLite history
 - Latest-record cache, monotonic stability, read-only transfer evidence index and bounded qualification engine
 - Existing stock bench: 164 MP4 files, 153 reusable qualifications after process restart, zero idle SQLite row changes, 10 unconfirmed and 1 waiting
-- 349 automated test methods passed per operator; no new external Python dependencies
+- Persistent retry/review holds and operator-confirmed offline recovery; 10 NO_LOG files deeply decoded, 1 FAILED deeply decoded, 152 metadata-only and 1 WAIT; transfer states preserved
+- 399 automated test methods passed per operator; no new external Python dependencies
 
 ### Not yet validated
-- Live concurrent FTP closure/stability, retry/overwrite reconciliation, persistent retry/review scheduling and uncertain-file recovery
+- Live concurrent FTP closure/stability, retry/overwrite reconciliation, operator review/reset and safe resolution of the historical pending transfer
 - Continuous log/qualification orchestration, long-job isolation, media recording index and retention
 - Full session identity and cross-source correlation, clock reliability offline, persistent state-transition audit
 - Automatic resolution of ambiguous log generations, inaccessible archive recovery, live-service rotation, power failure and dedicated service permissions
