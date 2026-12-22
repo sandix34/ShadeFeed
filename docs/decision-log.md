@@ -213,3 +213,24 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 ## 2026-12-20 — Flat incoming path resolution and media separation
 
 **Status:** Logical resolver implemented and unit-tested, physical checks pending. **Decision:** Map configured FTPS directory to configured local incoming root; accept observed flat bare STOR names or canonical absolute paths, reject traversal/outside/subdirectories for V1; select MP4 candidates by extension only, preserve other original files. **Evidence:** Snapshot of 164 MP4 and 3 TXT regular files; tests cover invalid paths. Historical UNKNOWN file decoded without errors, but transfer completeness unproven. **Open:** Secure descriptor-based identity, read access, replacement/symlinks, size, closure/stability, FFprobe/FFmpeg automated qualification, and recording index. No automatic deletion or repair.
+
+
+## 2026-12-22 — Separate transfer evidence from media qualification
+
+**Status:** Implemented and bench-tested on existing stock; continuous acquisition pending.
+
+**Decision:** Inspect original files read-only, compare transfer byte counts independently, probe confirmed matching transfers and selectively deep-decode uncertain or sampled cases. Preserve explicit metadata-versus-decode status and append qualification history with physical identity, event references and policy version. Do not equate media decodability with transfer success or completeness.
+
+**Rationale:** Reduce unnecessary CPU work without losing traceability or silently discarding data. Preserve native video timing for deep decoding following the observed output timestamp rounding failures.
+
+**Consequence:** Reuse only the latest positive qualification with identical fingerprint, terminal evidence, references, plan and version. File fingerprint is not a content hash. Unconfirmed transfers need a separate recovery policy; no automatic deletion.
+
+## 2026-12-22 — Conservative bounded qualification engine
+
+**Status:** Implemented and bench-tested on 164 existing MP4 files; production integration pending.
+
+**Decision:** Use monotonic stability (15 s, maximum scan gap 60 s), require fresh correlation and caller-confirmed log readiness, process at most 4 qualifications and 1 deep qualification per cycle, execute sequentially and rotate scheduling order. Initially automate only explicit SUCCESS/FAILED outcomes; delay technical retries 60 s and suppress unchanged reviews within the process.
+
+**Rationale:** Avoid repeated analysis, preserve originals and limit work on the Raspberry Pi. Bench catch-up completed with 153 reusable qualifications and idle cycle 0.046 s; no electrical savings measured.
+
+**Consequence:** Parameters remain provisional. Persistent retry/review policy, recovery of uncertain files, independent long-job execution, log source health, live FTP/rotation and endurance must be validated before permanent service deployment. No physical power-loss qualification yet.
