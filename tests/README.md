@@ -21,7 +21,7 @@ The original six pytest-style tests were replaced after the 7 November audit
 found two failures and a false-positive timeout test when RTSP_URL was absent.
 Never use real secrets or wildlife coordinates in fixtures.
 
-## Ingestion V1 test inventory — 20 December 2026 (feature/ingestion-v1)
+## Ingestion V1 test inventory — 22 December 2026 (feature/ingestion-v1)
 
 | Test module | Test methods |
 | --- | ---: |
@@ -38,6 +38,17 @@ Never use real secrets or wildlife coordinates in fixtures.
 | test_transfer_manager.py | 15 |
 | test_transfer_store.py | 32 |
 | test_file_resolver.py | 14 |
-| **Total** | **171** |
+| test_file_snapshot.py | 11 |
+| test_file_size_check.py | 8 |
+| test_media_probe.py | 20 |
+| test_media_decode.py | 16 |
+| test_qualification_policy.py | 14 |
+| test_qualification_runner.py | 16 |
+| test_qualification_store.py | 16 |
+| test_qualification_cache.py | 19 |
+| test_file_stability.py | 20 |
+| test_transfer_evidence.py | 20 |
+| test_qualification_engine.py | 18 |
+| **Total** | **349** |
 
-Tests use synthetic or temporary inputs; no real camera data or credentials required. Linux-only subprocess SIGKILL and running-CLI rotation tests use private temporary directories and are skipped on unsupported platforms. Coverage includes complete/partial lines, byte offsets, UTF-8 and size bounds, idempotent and persistent replay, truncation and anchor mismatch, source identity and late writes, error isolation, idle SQL updates, periodic execution, CLI parameters, and transactional crash rollback. Additional coverage includes conservative correlation and retry/ambiguity handling, persistent transfer cursor, injected rollback and disk reopen, monotonic observation/reset and late outcomes, backlog/source eligibility, CLI opt-in and live synthetic expiry followed by late success, logical path validation and MP4 candidate filter. Operator reported 171 passing tests on Noctua; no independent rerun by reviewer. Manual real-log bench measurements are separate: [ingestion V1 evidence](../docs/ingestion-v1.md). No physical power-cut, field endurance or full transfer/media qualification implied.
+Tests use synthetic or temporary inputs; no real camera data or credentials required. Linux-only subprocess SIGKILL and running-CLI rotation tests use private temporary directories and are skipped on unsupported platforms. Coverage includes complete/partial lines, byte offsets, UTF-8 and size bounds, idempotent and persistent replay, truncation and anchor mismatch, source identity and late writes, error isolation, idle SQL updates, periodic execution, CLI parameters, and transactional crash rollback. Additional coverage includes conservative correlation and retry/ambiguity handling, persistent transfer cursor, injected rollback and disk reopen, monotonic observation/reset and late outcomes, backlog/source eligibility, CLI opt-in and live synthetic expiry followed by late success, logical path validation and MP4 candidate filter. New coverage: read-only file identity, byte agreement, bounded metadata/decode wrappers, native timing options, decision policy, qualification result persistence, contextual cache invalidation, monotonic stability, evidence resolution and bounded engine integration with simulated external media results. Operator reported 349 passing tests on Noctua; no independent rerun by reviewer. Manual real-log bench measurements are separate: [ingestion V1 evidence](../docs/ingestion-v1.md). No physical power-cut, field endurance, live acquisition or full decode of every stock video implied.
