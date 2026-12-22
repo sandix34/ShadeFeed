@@ -4,7 +4,7 @@
 
 An experimental, autonomous wildlife observation station built to support long-term, low-disturbance field monitoring.
 
-**Project status (20 December 2026, development branch `feature/ingestion-v1`):** Incremental FTPS log acquisition, SQLite checkpoints, persistent transfer correlation, monotonic expiry and opt-in continuous tracking implemented and bench-tested. Real snapshot: 4,180 indexed events, 155 attempts (153 SUCCESS, 1 FAILED, 1 UNKNOWN); integrated 11-minute run completed 132 cycles and expired one historical unresolved attempt, exit 0. Operator reported 171 automated tests passed. Logical file-path resolver implemented and unit-tested; physical file/media validation, recording index, full rotation/recovery, clock reliability, production permissions, systemd and endurance remain open. No field deployment. [Ingestion V1 implementation and evidence](docs/ingestion-v1.md).
+**Project status (22 December 2026, development branch `feature/ingestion-v1`):** Incremental FTPS ingestion, persistent SQLite transfer tracking, read-only file and media qualification, versioned qualification history, cache, monotonic stability, evidence index and bounded qualification engine implemented and bench-tested. On 164 existing MP4 files (camera disconnected), 153 qualifications were reusable after stock catch-up and Python-process restart; 10 files lacked accessible log evidence and 1 remained in progress in the test database. All 164 passed metadata inspection, not full decoding. Operator reported 349 automated tests passed. Continuous ingestion/qualification integration, persistent retry and uncertain-file recovery, full rotation/recovery, permissions, systemd and endurance remain open. No field deployment. [Ingestion V1 implementation and evidence](docs/ingestion-v1.md).
 
 **Previous RTSP status (26 November 2026):** Local RTSP reception and initial performance measurements validated. Network and sampled video monitoring implemented. Automatic startup and process-failure recovery were validated for the earlier network-only monitor; the revised RTSP service configuration still requires deployment and hardware revalidation. The latest 10-minute 4K recording decoded to 14,999 frames in 600.007 seconds. Millisecond rounding explains three equal DTS pairs in a separate two-minute capture. Monitor the missing first-packet PTS at capture startup. **The station is not yet autonomous or field-deployed.**
 
@@ -87,7 +87,7 @@ Both traced clips decoded completely. In the two-minute clip, SHA-256 checks con
 
 ## Documentation
 
-- **[Ingestion V1 — architecture, implementation and bench evidence](docs/ingestion-v1.md)** — log reading, SQLite, rotation and recovery tests
+- **[Ingestion V1 — architecture, implementation and bench evidence](docs/ingestion-v1.md)** — log reading, SQLite, rotation, qualification, cache and engine bench tests
 - **[Transfer validation — 11 December 2026](docs/umbra-transfer-validation-2026-12-11.md)** — segmentation, filesystem events, transfer outcomes and access qualification
 - **[Work log](docs/work-log.md)** — recorded session durations and activities
 - **[FTPS revalidation — 9 December 2026](docs/umbra-ftps-revalidation-2026-12-09.md)** — router replacement and video checks
@@ -120,7 +120,9 @@ Umbra produces HEVC 4K MP4 files with AAC audio and delivers them to Noctua via 
 - [ ] Qualify actual live-service rotation, ambiguous generations, archived log access and least-privilege ingestion service
 - [x] Implement conservative transfer correlation, persistent state/cursor and monotonic expiry; bench-test integrated tracking
 - [x] Implement and unit-test logical FTPS file-path resolution
-- [ ] Verify file identity, closure/stability, byte counts, retries/overwrites, independent media validation and recording index
+- [x] Implement and bench-test read-only file identity, byte counts, monotonic stability, FFprobe and selective FFmpeg checks
+- [x] Implement persistent qualification history, conservative cache, evidence index and bounded engine; validate disconnected-camera stock and process restart
+- [ ] Integrate live log scanning and qualification, persist retry/review scheduling, recover unconfirmed files, verify overwrite/closure and concurrent reception, recording index and retention
 - [ ] Qualify offline clock reliability, real power-loss recovery, ingestion systemd and endurance
 
 - [ ] Inspect and document the precise PoE connections, supply specifications and wiring
