@@ -22,7 +22,7 @@ markmap:
 - Improve
 - Deploy only after validation
 
-## 2. Current status — 22 December 2026 (feature/ingestion-v1)
+## 2. Current status — 23 December 2026 (feature/ingestion-v1)
 
 ### Completed
 - Raspberry Pi 5 purchased and initialized
@@ -57,11 +57,13 @@ markmap:
 - Latest-record cache, monotonic stability, read-only transfer evidence index and bounded qualification engine
 - Existing stock bench: 164 MP4 files, 153 reusable qualifications after process restart, zero idle SQLite row changes, 10 unconfirmed and 1 waiting
 - Persistent retry/review holds and operator-confirmed offline recovery; 10 NO_LOG files deeply decoded, 1 FAILED deeply decoded, 152 metadata-only and 1 WAIT; transfer states preserved
-- 399 automated test methods passed per operator; no new external Python dependencies
+- Concurrent log cycles and isolated bounded qualification worker; live FTP closure/qualification sample validated
+- Persistent ingestion service, controlled restart, idle SIGKILL and automatic boot bench-tested; 169 stable videos, 167 reusable qualifications, 2 waiting
+- 442 automated test methods passed per operator; no new external Python dependencies
 
 ### Not yet validated
-- Live concurrent FTP closure/stability, retry/overwrite reconciliation, operator review/reset and safe resolution of the historical pending transfer
-- Continuous log/qualification orchestration, long-job isolation, media recording index and retention
+- Broader live-transfer interruption and overwrite reconciliation, operator review/reset and safe resolution of historical pending transfers
+- Media recording index and retention; active-job interruption and 72-hour continuous endurance
 - Full session identity and cross-source correlation, clock reliability offline, persistent state-transition audit
 - Automatic resolution of ambiguous log generations, inaccessible archive recovery, live-service rotation, power failure and dedicated service permissions
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions
@@ -124,7 +126,7 @@ markmap:
 - Noctua ingestion: correlate vsftpd outcomes with filesystem events and byte counts
 - Track transfer outcome separately from FFprobe/FFmpeg media quality
 - Preserve failed and unknown transfers; SQLite selected for durable log-event/checkpoint state and initially bench-tested
-- Incremental log ingestion, transfer attempts, file/media processing and bounded qualification engine implemented and bench-tested separately; production orchestration remains pending
+- Incremental log ingestion, transfer attempts, file/media processing and bounded qualification engine orchestrated concurrently and bench-tested under systemd; extended and field validation pending
 - Lower-resolution H.264 stream for analysis
 - Main 4K H.265 stream for selected recordings
 - No unnecessary full-frame 4K transcoding
@@ -160,6 +162,9 @@ markmap:
 - Size only after realistic consumption and site measurements
 
 ## 7. Documentation and security
+
+- [Ingestion architecture diagrams](docs/ingestion-architecture.md) and [SVG](docs/ingestion-architecture.svg)
+- [Ingestion service](docs/ingestion-systemd.md)
 
 ### Files
 - README.md
