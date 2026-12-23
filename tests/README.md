@@ -20,3 +20,42 @@ See [deployment and hardware validation](../docs/camera-monitor-systemd.md).
 The original six pytest-style tests were replaced after the 7 November audit
 found two failures and a false-positive timeout test when RTSP_URL was absent.
 Never use real secrets or wildlife coordinates in fixtures.
+
+## Ingestion V1 test inventory — 23 December 2026 (feature/ingestion-v1)
+
+| Test module | Test methods |
+| --- | ---: |
+| test_camera_monitor.py | 11 |
+| test_log_parser.py | 16 |
+| test_sqlite_store.py | 24 |
+| test_log_reader.py | 6 |
+| test_log_reader_integration.py | 13 |
+| test_log_source_integration.py | 7 |
+| test_log_scanner.py | 8 |
+| test_log_runner.py | 9 |
+| test_ingestion_cli.py | 15 |
+| test_ingestion_crash_recovery.py | 1 |
+| test_transfer_manager.py | 15 |
+| test_transfer_store.py | 32 |
+| test_file_resolver.py | 14 |
+| test_file_snapshot.py | 11 |
+| test_file_size_check.py | 8 |
+| test_media_probe.py | 20 |
+| test_media_decode.py | 16 |
+| test_qualification_policy.py | 14 |
+| test_qualification_runner.py | 16 |
+| test_qualification_store.py | 16 |
+| test_qualification_cache.py | 19 |
+| test_file_stability.py | 20 |
+| test_transfer_evidence.py | 20 |
+| test_qualification_engine.py | 31 |
+| test_qualification_retry.py | 20 |
+| test_qualification_recovery.py | 17 |
+| test_log_cycle.py | 7 |
+| test_ingestion_coordinator.py | 9 |
+| test_qualification_worker.py | 10 |
+| test_concurrent_coordinator.py | 9 |
+| test_concurrent_cli.py | 8 |
+| **Total** | **442** |
+
+Tests use synthetic or temporary inputs; no real camera data or credentials required. Linux-only subprocess SIGKILL and running-CLI rotation tests use private temporary directories and are skipped on unsupported platforms. Coverage includes complete/partial lines, byte offsets, UTF-8 and size bounds, idempotent and persistent replay, truncation and anchor mismatch, source identity and late writes, error isolation, idle SQL updates, periodic execution, CLI parameters, and transactional crash rollback. Additional coverage includes conservative correlation and retry/ambiguity handling, persistent transfer cursor, injected rollback and disk reopen, monotonic observation/reset and late outcomes, backlog/source eligibility, CLI opt-in and live synthetic expiry followed by late success, logical path validation and MP4 candidate filter. New coverage: read-only file identity, byte agreement, bounded metadata/decode wrappers, native timing options, decision policy, qualification result persistence, contextual cache invalidation, monotonic stability, evidence resolution and bounded engine integration with simulated external media results. Additional extension coverage: persistent retry limits, monotonic cooldown/restart, unchanged REVIEW holds, explicit offline recovery, separate cache, unchanged FTP evidence and mode isolation with bounded decoding. Operator reported 442 passing tests on Noctua; independent reviewer rerun against copied repository Python sources on Linux/Python 3.12.16 also passed all 442 in 5.884 s. Manual real-log bench measurements are separate: [ingestion V1 evidence](../docs/ingestion-v1.md). New coordination coverage includes bounded log readiness, qualification gating, worker lifecycle/report delivery, concurrent coordinator and CLI. Real live acquisition and service boot/recovery are separately documented manual bench observations; no physical power-cut, field endurance or full decode of every stock video implied.

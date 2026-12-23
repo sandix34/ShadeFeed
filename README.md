@@ -4,7 +4,7 @@
 
 An experimental, autonomous wildlife observation station built to support long-term, low-disturbance field monitoring.
 
-**Project status (11 December 2026):** Native FTPS restored after router replacement; automatic segmentation observed at 100 MB and 50 MB. Native vsftpd logs distinguish successful and failed delivery even when both samples decode and match logged byte counts. Live log monitoring and unprivileged operator access to the current log and reference video were tested. Next: robust ingestion and indexing; archived log access and restart reconciliation remain open. [Latest bench validation](docs/umbra-transfer-validation-2026-12-11.md).
+**Project status (23 December 2026, ingestion V1 bench milestone):** Continuous FTPS ingestion and bounded media qualification are implemented, bench-tested and running under systemd on Noctua. Live new-file qualification, concurrent log processing during deep decoding, controlled restart, idle SIGKILL recovery and automatic boot observed. 169 videos qualified (166 metadata-only, 3 deep decodes including 2 explicitly recovered UNKNOWN transfers); 442 automated tests passed on Noctua per operator and in an independent Linux rerun. Active-decode SIGKILL and restart passed on isolated test data. Storage retention, general operator review, physical power-loss/endurance and animal detection remain open; the two historical FTP outcomes remain UNKNOWN. No field deployment. Next development stage: storage and recording retention. [Ingestion V1 implementation and evidence](docs/ingestion-v1.md).
 
 **Previous RTSP status (26 November 2026):** Local RTSP reception and initial performance measurements validated. Network and sampled video monitoring implemented. Automatic startup and process-failure recovery were validated for the earlier network-only monitor; the revised RTSP service configuration still requires deployment and hardware revalidation. The latest 10-minute 4K recording decoded to 14,999 frames in 600.007 seconds. Millisecond rounding explains three equal DTS pairs in a separate two-minute capture. Monitor the missing first-packet PTS at capture startup. **The station is not yet autonomous or field-deployed.**
 
@@ -87,6 +87,10 @@ Both traced clips decoded completely. In the two-minute clip, SHA-256 checks con
 
 ## Documentation
 
+- **[Ingestion architecture diagrams](docs/ingestion-architecture.md)** — module overview, qualification decision tree and sequence; [zoomable SVG](docs/ingestion-architecture.svg)
+- **[Ingestion systemd deployment and validation](docs/ingestion-systemd.md)** — continuous operation and recovery evidence
+
+- **[Ingestion V1 — architecture, implementation and bench evidence](docs/ingestion-v1.md)** — log reading, SQLite, rotation, qualification, cache and engine bench tests
 - **[Transfer validation — 11 December 2026](docs/umbra-transfer-validation-2026-12-11.md)** — segmentation, filesystem events, transfer outcomes and access qualification
 - **[Work log](docs/work-log.md)** — recorded session durations and activities
 - **[FTPS revalidation — 9 December 2026](docs/umbra-ftps-revalidation-2026-12-09.md)** — router replacement and video checks
@@ -114,8 +118,19 @@ Umbra produces HEVC 4K MP4 files with AAC audio and delivers them to Noctua via 
 - [x] Initial bench tests of motion rearming and one-minute FTP Postpone
 - [ ] Qualify stationary wildlife, repeated triggers and interrupted-transfer recovery
 - [x] Bench-test native FTPS outcome logs, live monitoring and byte-count agreement
-- [ ] Qualify log rotation, archived log access and least-privilege ingestion service
-- [ ] Implement completed-transfer detection, integrity checks, metadata extraction and indexing
+- [x] Implement and bench-test incremental FTPS log reading, persistent checkpoints and periodic CLI (development branch)
+- [x] Test process restart, targeted transaction interruption and simulated late-write rotation
+- [ ] Qualify actual live-service rotation, ambiguous generations, archived log access and least-privilege ingestion service
+- [x] Implement conservative transfer correlation, persistent state/cursor and monotonic expiry; bench-test integrated tracking
+- [x] Implement and unit-test logical FTPS file-path resolution
+- [x] Implement and bench-test read-only file identity, byte counts, monotonic stability, FFprobe and selective FFmpeg checks
+- [x] Implement persistent qualification history, conservative cache, evidence index and bounded engine; validate disconnected-camera stock and process restart
+- [x] Implement persistent retry/review holds and explicit offline recovery; all ten NO_LOG sample stock videos decoded, evidence preserved
+- [x] Integrate live log scanning and qualification, isolate long jobs, validate concurrent qualification and sample live FTP acquisition
+- [ ] Provide general operator review/reset, verify overwrite reconciliation, recording index and retention
+- [x] Bench validate ingestion systemd, controlled restart, idle SIGKILL and automatic boot
+- [x] Recover both historical UNKNOWN videos offline and test isolated active-decoding SIGKILL recovery
+- [ ] Qualify offline clock reliability, interruption during active result writes, real power loss and endurance
 
 - [ ] Inspect and document the precise PoE connections, supply specifications and wiring
 - [ ] Verify camera firmware and software versions and document Reolink settings

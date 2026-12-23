@@ -1,6 +1,6 @@
 # ShadeFeed — Work Log
 
-Track operator work sessions separately from technical decisions and unattended recording time. Record confirmed durations only; unknown historical durations are excluded from the cumulative total.
+Track operator work sessions separately from technical decisions and unattended recording time. Record confirmed durations and clearly labeled conversation-based reconstructions separately; unknown historical durations are excluded from the cumulative total.
 
 ## Session register
 
@@ -8,10 +8,17 @@ Track operator work sessions separately from technical decisions and unattended 
 | --- | --- | --- | --- | --- |
 | 2026-12-09 | Unknown | Unknown | Not recorded | FTPS revalidation after router replacement |
 | 2026-12-11 | 15:35 | 16:23 | 48 min | File segmentation and interrupted-transfer investigation |
-
 | 2026-12-11 | Not recorded | Not recorded | 30 min planned; actual unconfirmed | FTPS outcome qualification and permissions |
+| 2026-12-13 | 13:36:25 | 15:49:37 | 2 h 13 min 12 s (reconstructed) | Log rotation investigation, ingestion architecture and initial parser |
+| 2026-12-13 | 15:56:40 | 17:17:14 | 1 h 20 min 34 s (reconstructed) | Parser numeric hardening and persistent SQLite store |
+| 2026-12-20 | 13:15:08 | 15:28:38 | 2 h 13 min 30 s (reconstructed) | Log reader, scanner, runner, CLI and recovery tests |
+| 2026-12-20 | 15:39:17 | 17:21:20 (last retrieved timestamp) | at least 1 h 42 min 03 s (reconstructed) | Transfer correlation, persistent state, expiry, integrated runner, file path resolver |
+| 2026-12-22 | 16:08:50 | 18:51:36 | 2 h 42 min 46 s (elapsed) | Media qualification engine, persistent retry/review limits and offline recovery |
+| 2026-12-23 | 12:48:59 | 14:47:55 | 1 h 58 min 56 s (elapsed technical checkpoint) | Concurrent ingestion, live FTP, systemd recovery, offline recovery and active-decode interruption |
 
-**Cumulative recorded work time: 48 minutes confirmed.** This is not the total time invested since project inception.
+**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = **12 h 59 min 01 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
+
+Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured. On 20 December, retrieved conversation timestamps bound the first block at 13:15:08–15:28:38 CET and the second block from 15:39:17 CET to at least 17:21:20 CET (last retrieved assistant message before the operator confirmed the final pushes and ended the session). The explicit 10 min 39 s break is excluded; other idle intervals were not measured. The final confirmation time was not available precisely, so the second block and cumulative total are lower-bound conversation reconstructions, not stopwatch measurements. The earlier approximately 15:29 estimate is superseded by the retrieved pause timestamp.
 
 ## 2026-12-11 — Acquisition and transfer behavior
 
@@ -40,3 +47,96 @@ Planned duration: 30 minutes; actual start/end and duration not confirmed. Exclu
 - Practiced grep, tail, stat, man, id, namei, usermod, newgrp and read-access tests.
 
 Next: implement and test the ingestion state model, log parsing and reconciliation. See [transfer validation](umbra-transfer-validation-2026-12-11.md).
+
+## 2026-12-13 — Ingestion architecture and initial parser
+
+Conversation timestamp reconstruction: 13:36:25–15:49:37 local, 2 h 13 min 12 s; not stopwatch-confirmed.
+
+- Inspected logrotate configuration, timer, service journal, archive permissions and inode changes. Observed a transfer spanning the rotation service execution and late writes to the archived log; exact rename instant was not independently timestamped.
+- Approved lightweight ingestion architecture. Created feature/ingestion-v1 and implemented native vsftpd parser with standard-library regex and unittest.
+- Practiced Git branches, staging, commits, push, Python virtual environments, dictionaries, regex, functions, indentation, manual negative tests and automated regression tests.
+- Reproduced malformed speed conversion failure and verified correction. Operator reported 26 passing tests (15 parser, 11 monitor); 23-test run captured in 0.009 s.
+- Scanned 513 current-log lines without observed exception; marker audit of current and .1 logs reported zero missed STOR/OK UPLOAD/FAIL UPLOAD candidates. This is not a completeness or correlation guarantee.
+- Published parser code and tests on feature/ingestion-v1; reviewed remotely. No independent test rerun. Main remains outside this development checkpoint.
+
+Next: finalize bounded parser error handling, define durable SQLite event/checkpoint schema and test replay and transactional recovery. See [ingestion design and evidence](ingestion-v1.md).
+
+## 2026-12-13 — Parser hardening and persistent SQLite store
+
+Conversation timestamp reconstruction: 15:56:40–17:17:14 local, 1 h 20 min 34 s; not stopwatch-confirmed.
+
+- Hardened PID and byte-count conversion, SQLite signed integer limits and finite speed validation; added eight numeric subcases to regression tests.
+- Implemented SQLite connection, three-table schema, source registration, monotonic checkpoints and atomic event/checkpoint persistence. Added replay, conflict, gap, overlap and UTF-8 byte-length checks; retained unparsed lines.
+- Practiced SQL, primary and foreign keys, UPSERT, parameterized queries, byte offsets, transactions, rollback and temporary databases.
+- Operator confirmed 51 passing tests (11 monitor, 16 parser, 24 SQLite) and clean staged diff check; pushed parser and SQLite commits 2da3430 and 11afa2a. SQLite source and tests independently inspected remotely, not rerun by reviewer.
+- Next: Log Reader integration, rotation and restart handling, sensitive log review, least-privilege access and later transfer correlation. No actual power-cut test or production ingestion validation yet.
+
+## 2026-12-20 — Incremental reader, scanner, runner and recovery (first block)
+
+- Implemented binary complete-line reader with provisional 64 KiB maximum, strict UTF-8, atomic SQLite persistence, size/anchor consistency checks, open-descriptor identity, archive discovery, per-source error isolation, periodic runner, transition-based reporting and CLI with SIGINT/SIGTERM. No new external Python dependencies.
+- Practiced BytesIO, yield, byte offsets vs characters, boundary values, unittest fixtures/mocks, temporary files, subprocesses and signals, fstat, logrotate, SQL aggregation, integrity checks, replay and measured optimization.
+- Natural log rotation observed at logrotate service execution time 13:54:42 CET. Inode 1699 moved to .1; fresh active inode 732. Older .3 inaccessible; no permission changes.
+- Real memory scan: 3,856 lines recorded, zero new on repeat; 141 OK UPLOAD, one FAIL UPLOAD, 143 STOR, 1,570 FTP_RESPONSE, 2,001 UNPARSED. Live three-minute polling: 81 new lines, including three STOR and three OK UPLOAD. Counts are not paired transfers.
+- Persisted 4,018 real rows in 0.390 s in a temporary 811,008-byte database. After closing and reopening with a new PID, 23 new rows in 0.006 s, quick_check ok. Idle SQL row changes measured 3 before optimization and 0 after; added regression test. These are not physical writes.
+- Manual CLI SIGINT: 28 cycles/~140 s/50 new lines; SIGTERM: 3 cycles/~15 s/4 new lines; both exit 0. SIGKILL exit 137, then integrity_check ok, foreign_key_check empty, 4,126 unchanged rows and zero duplicate positions.
+- Targeted SIGKILL between event insertion and checkpoint update passed with synthetic data; rollback and replay restored exactly two expected lines. Actual CLI process with synthetic rename/new active log and write through old descriptor passed.
+- Operator reported 102 passing tests (51 new); 101-test run in 0.818 s captured before final test. Code verified on GitHub through a4ff8db on feature/ingestion-v1; reviewer did not independently rerun. Main unchanged. Private real-log test database remains outside Git; cleanup pending on Noctua.
+
+**Next:** Agree Transfer Manager design; explicitly handle retries, ambiguity, evidence gaps, file/media validation, source generations, raw-log sensitivity, retention, permissions, live-service rotation, physical power loss and endurance. See [detailed ingestion evidence](ingestion-v1.md). No ingestion systemd installation or field deployment yet.
+
+## 2026-12-20 — Transfer tracking and integrated monitoring (second block)
+
+- Implemented conservative batch correlation, persistent transfer attempts, unmatched outcomes and candidate links, transactional event-ID cursor, monotonic expiry, integrated CLI and logical file-path resolver; no new dependencies. Practiced relational modeling, constraints, indexes, batch processing, read-only SQLite inspection, statistics, dependency injection, simulated clocks, real subprocess testing and path handling.
+- Initial real-log correlation: 153 STOR attempts, 152 terminal outcomes matched (151 OK, 1 FAIL), one unresolved STOR, no unmatched outcomes. Persistent processor matched prototype results exactly: 4,126 events in 0.139 s; 864,256-byte DB, idle replay and SQL row changes both zero. After reopening, new batches of 50 and 4 rows advanced cursor to 4,180; 155 attempts, 153 SUCCESS, one FAILED and one IN_PROGRESS before expiry. No foreign-key violations or duplicate replay observed.
+- Historical unresolved event 670: 19,104,570-byte MP4 present; FFprobe reported 24 s, two streams, score 100; video-only FFmpeg -xerror decode exit 0, real 13.499 s, user 23.824 s, sys 0.129 s. Completeness and FTPS success not established.
+- Investigated 159,505 s apparent outlier among 153 successful transfers (median 59 s, next highest 129 s). Filename date 13 December while STOR dated 11 December; adjacent events show discontinuity. Operator confirmed disconnect/reconnect across days. On 20 December current boot showed stale 13 December clock, NTP synchronization at monotonic 34.49 s to 20 December 13:08:36 CET. Historical cause strongly supported, not directly confirmed from historical system journal. Chose monotonic observation with provisional 600 s timeout and renewed grace after restart.
+- 149 tests passed after resolving a regression in the STOR/UPLOAD branch. On a read-only real DB copy with simulated clock, event 670 expired once at 600 s, not 599 s; original unchanged. Integrated monitoring real 17:07:39–17:18:39 CET, 132 cycles, expiry at 17:17:39, exit 0, archive .3 permission warning isolated; no new log lines reported during this specific run. Reopened DB verified 153 SUCCESS, one FAILED, one UNKNOWN (event 670), integrity_check ok, foreign_key_check empty.
+- Receiving directory inventory: 167 regular readable entries, 164 MP4 and 3 TXT, 8.235 GiB total; no subdirectories or symlinks observed at snapshot. Logical path resolver tests passed, no automatic physical file/media qualification yet.
+- Operator reported 171 passing unittest methods (69 additional since first block; 120 since 51-test previous session checkpoint). Final code push verified at c12bbbe on feature/ingestion-v1. No independent rerun by reviewer. Private temporary test DB remains outside Git; clean up only after further experiments or before deployment. No credentials or raw logs committed.
+
+**Next:** Physical file snapshots with identity and type checks, independent size agreement, closure/stability, retry/overwrite reconciliation and FFprobe/FFmpeg automation; persistent recording index and transition audit, source generations, cross-rotation correlation, permissions, retention, actual power-loss/endurance and systemd remain open. See [ingestion evidence](ingestion-v1.md).
+
+
+## 2026-12-22 — Media qualification engine, 18:15:15 checkpoint
+
+Operator supplied Noctua terminal timestamps 16:08:50 and 18:15:15 CET; elapsed session time 2 h 06 min 25 s, including test waits and any unmeasured pauses. This is a checkpoint, not a separately measured active-work stopwatch or unattended recording duration.
+
+- Implemented 11 modules: physical file snapshots, transfer byte-count checks, FFprobe, selective FFmpeg decoding, qualification policy and runner, SQLite qualification history, conservative cache, monotonic file stability, transfer evidence index and bounded qualification engine. Standard-library Python; installed FFmpeg/FFprobe 7.1.5 used for bench media checks.
+- Operator reported 349 passing unittest methods (178 additional since 171-test checkpoint); clean working tree and branch synchronized at 18:15:15. Engine source verified remotely; reviewer did not independently rerun tests on Noctua.
+- Fresh temporary test database reconstructed 4,180 accessible log events and 155 transfer attempts (153 SUCCESS including one non-video, 1 FAILED, 1 IN_PROGRESS); archived .3 remained inaccessible. Stock: 164 MP4 and 3 TXT, approximately 8.235 GiB video, no empty videos. All 164 MP4 metadata inspections OK, HEVC 3840x2160/AAC, total duration 197.63 min; probe sweep 23.804 s (median 0.141 s). Metadata success is not a full decode guarantee.
+- Investigated false null-muxer timestamp errors in two clips; native timestamp preservation corrected the checks. The samples had no missing DTS/PTS or duplicate/decreasing DTS and no duplicate PTS in input packet inspection. Selective real decoding and SQLite history verified; four qualifications persisted in 54.386 s. Cache lookup on four samples: 2 hits, 2 misses, 0 SQL row changes, 0.009313 s.
+- Real stability sweep: 164 files stable after 15.037 s, no errors, scan durations approximately 7–11 ms; staged temporary-file growth reset the stability timer, stable after 15.001 s unchanged. Transfer evidence index: 155 paths, 0.026084 s; full 164-file lookup and size inspection 0.039491 s, 152 SUCCESS/MATCH, 1 FAILED/MATCH, 1 IN_PROGRESS/UNKNOWN, 10 NO_LOG/UNKNOWN, zero row changes.
+- Five-cycle engine bench added eight records; then 40-cycle stock catch-up added 143 records in 211.711 s. History: 155 records (152 METADATA_OK, 2 DECODE_OK, 1 WAIT), not 155 unique qualified videos; cache reused 153 videos (152 metadata, 1 confirmed failed-transfer decode). Idle cycle 0.046 s, 0 new qualifications or row changes. New process after 15-second observation: 153 cache hits, zero new qualifications/row changes, 0.044764 s. Integrity check OK and foreign_key_check empty. Original videos retained; temporary database not committed.
+
+**Next:** Persist retry/review scheduling and define manual/automatic recovery for 10 videos without accessible log evidence and one unresolved transfer (one NO_LOG video has prior sample decode evidence). Integrate qualification with fresh log scanning, prevent long decoding from blocking ingestion, test real concurrent FTPS, actual rotation, restart/power loss, retention, dedicated permissions and endurance. Camera was disconnected during these stock tests; readiness was manually asserted. No field deployment, energy measurements, or permanent ingestion service yet.
+
+
+## 2026-12-22 — Persistent retry and offline recovery (extension to 18:51:36)
+
+Operator terminal timestamp confirms the session boundary at 18:51:36 CET. Extension after the 18:15:15 checkpoint: 36 min 21 s elapsed; full session 2 h 42 min 46 s elapsed including test waits and unmeasured pauses. The earlier checkpoint is included in this session, not counted again.
+
+- Implemented `qualification_retry.py` and integrated it into the bounded engine. Latest matching REVIEW survives process restart; three consecutive matching RETRY results suspend automatic retries; provisional 60 s monotonic delay; a fresh cooldown after restart rather than reliance on wall time. Changed file/evidence/plan/version permits reconsideration. No new table or history modification. Non-cacheable positive-result suppression remains local to the process.
+- Implemented `qualification_recovery.py` and explicit offline-only recovery mode in the engine. Recovery accepts NO_LOG/UNKNOWN, deep qualification only; IN_PROGRESS remains waiting, AMBIGUOUS not automatically recovered, SUCCESS/FAILED excluded in recovery mode. Mode switches reset stability observation. Cached deep qualification requires the same context and latest positive result; FTP evidence is not promoted or rewritten. Operator-confirmed offline and log readiness are required, not hardware detection.
+- Operator reported 399 passing unittest methods (50 new after the 18:15 checkpoint, 228 since 171-test starting baseline). Clean working tree synchronized to the feature branch at 18:51:36. Tests include simulated retry, hold, cooldown, engine restart, recovery budget and mode separation; no independent rerun on Noctua.
+- Real offline recovery completed in 16 cycles, 353.534 s elapsed. Nine new deep qualifications; one previously decoded NO_LOG sample reused. Final history 164 rows: SUCCESS/METADATA_OK 152; FAILED/DECODE_OK 1; NO_LOG/DECODE_OK 10; IN_PROGRESS/WAIT 1. Final recovery cache hits 10, waiting 1, integrity_check OK, foreign_key_check empty. Thus 163 of 164 stock videos have a positive qualification at the recorded level (152 metadata-only, 11 deep); original completeness and transfer success are not thereby proven. No original media modified; temporary database only.
+
+**Next:** Integrate qualification with fresh log scanning and source health, isolate long decoding from log collection, provide explicit operator reconsideration of held records and safe resolution of the historical pending transfer. Live concurrent FTP, rotation, restart/power loss, retention, dedicated permissions, systemd and endurance remain open. No field deployment or energy measurements.
+
+
+## 2026-12-23 — Concurrent ingestion and supervised service (14:21:19 checkpoint)
+
+- Began 12:48:59, clean feature branch, 399 tests passed; archived log .3 read permission corrected for adm group. Incremental log cycles processed history and blocked qualification until caught up.
+- Implemented coordinator, worker, queued completion reports and concurrent CLI. Operator reported 442 tests passed. Real isolated decoding test verified four independent FTP cycles during a 23.162 s qualification.
+- Umbra moving-foliage test: five new files; observed live waiting-to-SUCCESS/METADATA_OK transition and size agreement on completed sample.
+- Real service initialized a persistent database; 169 stable files, 167 reusable qualifications, two waiting. Graceful restart and idle SIGKILL recovery preserved all 167 records with SQLite checks OK. Reboot: all three services active, 167 cache hits, zero new qualifications, no automatic restarts on current boot.
+- Added [architecture diagrams](ingestion-architecture.md), [SVG overview](ingestion-architecture.svg), and [systemd deployment/evidence](ingestion-systemd.md).
+- Duration to last technical checkpoint: 1 h 32 min 20 s including observation waits, excluding subsequent documentation time. Not a declared end of session. Remaining validation: active work interruption, power loss, operator holds, retention, storage, endurance and animal filtering.
+
+
+### 23 December — closure extension
+
+- Two historical pending transfers expired to UNKNOWN. With camera disconnected and service stopped, operator backed up the permanent database and recovered both via explicit offline deep decoding. Two records added, 46.636 s; 169 qualified files, transfer evidence preserved, integrity OK, foreign-key violations empty. Service restarted.
+- Isolated concurrent CLI interrupted during active FFmpeg decoding: exit -9, no qualification records, integrity OK; restart produced exactly one DECODE_OK record with FAILED transfer evidence, clean exit and database checks OK. 35.285 s, temporary files removed.
+- Independent rerun of 442 tests using the repository Python sources on Linux/Python 3.12.16: OK (5.884 s). Final technical checkpoint at 14:47:55 CET: clean synchronized branch, 442 tests passed in 3.702 s on Noctua, ingestion service active (PID 2297, NRestarts=0). Total elapsed on 23 December 1 h 58 min 56 s, including test waits; repository closure work after the checkpoint is excluded.
+
+**Closure decision:** Ingestion V1 implementation is accepted for the bench baseline; merge to main preserving history and start storage on a separate feature branch. Field deployment is not approved by this milestone. Real power failure, sustained endurance, general review/overwrite/rotation and least-privilege hardening remain open.

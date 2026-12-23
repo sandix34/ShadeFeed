@@ -22,7 +22,7 @@ markmap:
 - Improve
 - Deploy only after validation
 
-## 2. Current status — 11 December 2026
+## 2. Current status — 23 December 2026 (feature/ingestion-v1)
 
 ### Completed
 - Raspberry Pi 5 purchased and initialized
@@ -47,9 +47,25 @@ markmap:
 - Native vsftpd OK/FAIL outcome distinction and live log following tested
 - Logged byte counts matched both reference files; operator read access to current log and reference video verified without sudo
 
+### Implemented and tested within bench scope
+- Incremental binary log reader, parser, SQLite event/checkpoint store, numbered archive scanner, runner and CLI
+- Real historical scans and live event ingestion; persistent restart, SIGINT/SIGTERM and process SIGKILL recovery observed
+- Synthetic targeted transaction interruption and active CLI rename/late-write rotation tested
+- Conservative transfer correlation, persistent attempts and cursor, monotonic expiry and integrated CLI; 155 real attempts tracked, short real expiry run passed
+- Logical FTPS path resolver and MP4 candidate filter unit-tested
+- Physical snapshots, transfer size checks, FFprobe metadata, selective FFmpeg deep decoding, qualification policy/runner and SQLite history
+- Latest-record cache, monotonic stability, read-only transfer evidence index and bounded qualification engine
+- Existing stock bench: 164 MP4 files, 153 reusable qualifications after process restart, zero idle SQLite row changes, 10 unconfirmed and 1 waiting
+- Persistent retry/review holds and operator-confirmed offline recovery; 10 NO_LOG files deeply decoded, 1 FAILED deeply decoded, 152 metadata-only and 1 WAIT; transfer states preserved
+- Concurrent log cycles and isolated bounded qualification worker; live FTP closure/qualification sample validated
+- Persistent ingestion service, controlled restart, idle SIGKILL and automatic boot bench-tested; 169 stable videos, 167 ordinary online reusable qualifications; 2 historical UNKNOWN videos additionally recovered offline
+- 442 automated test methods passed per operator and independent Linux rerun; isolated active-decode SIGKILL recovery passed; no new external Python dependencies
+
 ### Not yet validated
-- Automated ingestion, session/path correlation, stale-file reconciliation and indexing
-- Archived log access, rotation, durable checkpoints, retry handling and dedicated service permissions
+- Broader live-transfer interruption and overwrite reconciliation, general operator review/reset; historical FTP outcomes remain UNKNOWN despite successful recovery
+- Media recording index and retention; interruption during active SQLite result writes and 72-hour continuous endurance
+- Full session identity and cross-source correlation, clock reliability offline, persistent state-transition audit
+- Automatic resolution of ambiguous log generations, inaccessible archive recovery, live-service rotation, power failure and dedicated service permissions
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions
 - Deployment and hardware revalidation of revised RTSP service and frame-count check
 - Exact PoE wiring documentation and full electrical checks
@@ -109,8 +125,8 @@ markmap:
 - Retain RTSP for live viewing and fallback
 - Noctua ingestion: correlate vsftpd outcomes with filesystem events and byte counts
 - Track transfer outcome separately from FFprobe/FFmpeg media quality
-- Preserve failed and unknown transfers; SQLite candidate for durable state
-- Automated ingestion and metadata processing remain to be implemented
+- Preserve failed and unknown transfers; SQLite selected for durable log-event/checkpoint state and initially bench-tested
+- Incremental log ingestion, transfer attempts, file/media processing and bounded qualification engine orchestrated concurrently and bench-tested under systemd; extended and field validation pending
 - Lower-resolution H.264 stream for analysis
 - Main 4K H.265 stream for selected recordings
 - No unnecessary full-frame 4K transcoding
@@ -147,6 +163,9 @@ markmap:
 
 ## 7. Documentation and security
 
+- [Ingestion architecture diagrams](docs/ingestion-architecture.md) and [SVG](docs/ingestion-architecture.svg)
+- [Ingestion service](docs/ingestion-systemd.md)
+
 ### Files
 - README.md
 - project-map.md
@@ -159,6 +178,7 @@ markmap:
 - docs/umbra-ftps-revalidation-2026-12-09.md
 - docs/umbra-transfer-validation-2026-12-11.md
 - docs/work-log.md
+- docs/ingestion-v1.md
 
 ### Rules
 - English documentation

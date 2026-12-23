@@ -169,3 +169,94 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 **Open:** Archived log access denied; rotation, durable checkpoints, retry correlation, dedicated least-privilege service, exact timeout behavior and recovery completeness require validation.
 
 **Reference:** [Transfer validation, second session](umbra-transfer-validation-2026-12-11.md#second-session--ftps-outcome-and-access-qualification).
+
+## 2026-12-13 — Lightweight ingestion V1 and parser checkpoint
+
+**Status:** Architecture accepted; parser implemented and tested within observed formats on feature/ingestion-v1. SQLite and automated ingestion not implemented.
+
+**Decision:** Keep native FTPS acquisition and separate parser, reader, transfer correlation, file checks, media inspection and persistent storage. Prefer standard-library Python and SQLite without a database server. Maintain transfer outcome separately from video integrity; do not infer success from decoding or file size.
+
+**Evidence:** Operator reported 26 passing unit tests; both inspected logs returned zero missed transfer-marker candidates. Rotation evidence supports retaining access to renamed logs for late writes.
+
+**Open:** Parser edge cases, durable source identity and checkpoints, retry correlation, permissions, power-loss recovery and performance. See [ingestion design](ingestion-v1.md).
+
+## 2026-12-13 — Persistent SQLite ingestion store
+
+**Status:** Implemented and unit-tested on feature/ingestion-v1; field integration pending.
+
+**Decision:** Use Python sqlite3 with foreign keys, source identity (device, inode, generation), event identity (source_id, byte_offset), and one monotonic checkpoint per source. Store each complete UTF-8 log line and its checkpoint atomically. Reject gaps, overlapping writes and conflicting replay content. Preserve unparsed lines as UNPARSED for initial bench traceability; raw log retention and sensitive-data handling must be reviewed before deployment.
+
+**Evidence:** Operator confirmed 51 passing unit tests, including 24 SQLite tests; simulated rollback and normal disk close/reopen succeeded. Remote SQLite implementation and test file reviewed at commit 11afa2a; no independent execution or physical power-cut validation.
+
+**Open:** Single-writer transaction ownership, actual rotation/generation detection, byte-preserving reader, raw timestamp timezone interpretation, schema migration, permissions, credential exposure prevention, retention and measured resource costs. Next component: Log Reader.
+
+## 2026-12-20 — Incremental, conservative log reading and periodic reconciliation
+
+**Status:** Implemented and tested on feature/ingestion-v1 through a4ff8db. Real-log scans, short periodic ingestion and restart experiments observed on Noctua; rotation during CLI execution tested with synthetic files.
+
+**Decision:** Use open-descriptor fstat identity, device/inode/generation, complete binary lines and strict UTF-8, atomic SQLite event/checkpoint writes and bounded (provisional 64 KiB) line read. Validate file size and last stored line before resume. Revisit numbered archives each cycle; isolate source-specific errors, propagate database failures, report unsupported archives and do not silently reset checkpoints or create a new generation for ambiguous mismatches. Track only actually changed source paths.
+
+**Rationale:** Native rotation preserves inodes under renamed paths and can receive late writes. Incremental polling avoids relying solely on notification delivery. Real idle scan SQL row changes fell from three to zero after path-update optimization; physical write and power savings are not yet measured. Five-second delay is provisional.
+
+**Evidence:** 3,856 real historical lines recorded, zero new on immediate replay; 81 real live rows in three-minute experiment; persistent DB reopened and ingested 23 new lines without archive replay. Manual SIGINT/SIGTERM exit 0; real CLI SIGKILL exit 137 followed by clean database checks and 4,126 unchanged rows. Synthetic targeted SIGKILL within a transaction rolled back and replayed the missing row; synthetic rotation in running CLI preserved two source identities and three expected events. Operator reported 102 tests passed.
+
+**Open:** Detect/qualify reused inodes and other ambiguous source changes durably, protect raw logs, enforce single writer, track evidence gaps and retention, bound cycle work, set least-privilege service permissions, qualify actual rotation during deployed operation, power loss and endurance. Next: transfer-attempt correlation with conservative uncertainty and retry handling. See [detailed evidence and limitations](ingestion-v1.md).
+
+## 2026-12-20 — Persistent conservative transfer tracking
+
+**Status:** Implemented and tested within bench scope. **Decision:** Preserve separate STOR attempt identity, correlate cautiously within a source and matching context, retain unmatched/ambiguous results, and update transfer state plus event-ID cursor transactionally in bounded batches (500 default). Do not infer input completeness or video validity from SUCCESS. **Evidence:** 152 terminal results matched on first real snapshot, exact prototype/persistent agreement; later 155 attempts and real incremental transitions without replay. **Open:** Cross-rotation/session identity, duplicate outcomes and PID reuse, state transition audit, source gaps, schema migration and long-term retention. See [ingestion evidence](ingestion-v1.md).
+
+## 2026-12-20 — Monotonic expiry and clock reliability
+
+**Status:** Implemented; synthetic tests and short real bench monitoring successful. **Decision:** Use monotonic observation time, provisional 600 s; reset grace after restart or source/backlog loss, mark UNKNOWN only, allow unambiguous late outcome. Keep original wall-clock timestamps without treating them as trustworthy elapsed time. **Rationale:** Apparent 44-hour pair spanning a clock discontinuity and directly observed stale civil time at today's boot until NTP at 34.49 s. Exact historical correction not directly confirmed. **Evidence:** Real 132-cycle CLI run expired the old STOR at ten minutes; reopened DB retained UNKNOWN, integrity checks passed. **Open:** Offline RTC/clock quality, state history, tuning and endurance, late outcomes crossing rotation, real outages. See [clock investigation](ingestion-v1.md#clock-discontinuity-investigation).
+
+## 2026-12-20 — Flat incoming path resolution and media separation
+
+**Status:** Logical resolver implemented and unit-tested, physical checks pending. **Decision:** Map configured FTPS directory to configured local incoming root; accept observed flat bare STOR names or canonical absolute paths, reject traversal/outside/subdirectories for V1; select MP4 candidates by extension only, preserve other original files. **Evidence:** Snapshot of 164 MP4 and 3 TXT regular files; tests cover invalid paths. Historical UNKNOWN file decoded without errors, but transfer completeness unproven. **Open:** Secure descriptor-based identity, read access, replacement/symlinks, size, closure/stability, FFprobe/FFmpeg automated qualification, and recording index. No automatic deletion or repair.
+
+
+## 2026-12-22 — Separate transfer evidence from media qualification
+
+**Status:** Implemented and bench-tested on existing stock; continuous acquisition pending.
+
+**Decision:** Inspect original files read-only, compare transfer byte counts independently, probe confirmed matching transfers and selectively deep-decode uncertain or sampled cases. Preserve explicit metadata-versus-decode status and append qualification history with physical identity, event references and policy version. Do not equate media decodability with transfer success or completeness.
+
+**Rationale:** Reduce unnecessary CPU work without losing traceability or silently discarding data. Preserve native video timing for deep decoding following the observed output timestamp rounding failures.
+
+**Consequence:** Reuse only the latest positive qualification with identical fingerprint, terminal evidence, references, plan and version. File fingerprint is not a content hash. Unconfirmed transfers need a separate recovery policy; no automatic deletion.
+
+## 2026-12-22 — Conservative bounded qualification engine
+
+**Status:** Implemented and bench-tested on 164 existing MP4 files; production integration pending.
+
+**Decision:** Use monotonic stability (15 s, maximum scan gap 60 s), require fresh correlation and caller-confirmed log readiness, process at most 4 qualifications and 1 deep qualification per cycle, execute sequentially and rotate scheduling order. Initially automate only explicit SUCCESS/FAILED outcomes; delay technical retries 60 s and suppress unchanged reviews within the process.
+
+**Rationale:** Avoid repeated analysis, preserve originals and limit work on the Raspberry Pi. Bench catch-up completed with 153 reusable qualifications and idle cycle 0.046 s; no electrical savings measured.
+
+**Consequence:** Parameters remain provisional. Persistent retry/review policy, recovery of uncertain files, independent long-job execution, log source health, live FTP/rotation and endurance must be validated before permanent service deployment. No physical power-loss qualification yet.
+
+
+## 2026-12-22 — Durable retry holds and explicit offline recovery
+
+**Status:** Implemented, tested with simulated qualification results and offline real stock recovery; live integration pending.
+
+**Decision:** Use existing qualification history for unchanged REVIEW holds and a provisional limit of three consecutive matching RETRY records. Delay technical retry 60 s monotonic, restart the safety delay after process restart and permit reconsideration when context or version changes. Separately permit NO_LOG/UNKNOWN recovery only with explicit operator confirmation of offline state and log readiness; deep decoding and separate exact-context cache required. Preserve FTP evidence, keep IN_PROGRESS waiting, and do not automatically recover AMBIGUOUS files.
+
+**Rationale:** Constrain repeated expensive work and avoid confusing technical decodability with transfer success or original completeness. Offline recovery of all ten NO_LOG videos succeeded (nine additional decodes, one cached), while the unresolved transfer remained held.
+
+**Consequence:** No automatic online recovery or deletion; manual hold override/review workflow, automatic source readiness, long-job isolation, live acquisition tests, dedicated service setup and endurance remain pending. Parameters provisional; no measured electrical savings.
+
+
+## 2026-12-23 — Concurrent live ingestion and supervised restart
+
+**Status:** Implemented and bench-validated on Noctua; not a field qualification.
+
+**Decision:** Bound log work per cycle, require healthy discovered sources and caught-up transfer processing before qualification, and keep long media work in a separate worker/SQLite connection. Preserve readiness changes and queue worker results; fail explicitly if the bounded report queue overflows rather than silently discarding outcomes. Maintain conservative monotonic stability after restart, preserve prior evidence and cache results; do not assume immediate cancellation of an already running job.
+
+**Deployment:** systemd manages the concurrent ingestion service, persistent state under /var/lib/shadefeed-ingestion, automatic failure restart and ordered shutdown. The bench uses the operator account; dedicated least-privilege access and archive rotation policy are still open.
+
+**Evidence:** Real live file waiting-to-qualified transition; four FTP cycles during 23.162 s deep qualification; controlled restart, idle SIGKILL recovery and system boot retained 167 reusable qualifications. See [bench evidence](ingestion-v1.md) and [systemd record](ingestion-systemd.md). No guarantee of recovery during active writes or physical power failure; field, endurance, storage and animal-filtering work remains.
+
+## 2026-12-23 — Accept ingestion V1 bench baseline
+
+**Status:** Implementation milestone accepted following operator validation and independent unittest rerun. Two historical UNKNOWN transfers deeply decoded without inventing FTP outcomes. 442 tests passed on Noctua, isolated active-decoding SIGKILL recovery passed, and the persistent service was active at 14:47:55 with NRestarts=0. Merge the feature branch into main retaining history; begin storage work on a separate branch. Keep operational code stable during development: the current systemd unit points at the working checkout, so separate deployment before modifying running ingestion behavior. Endurance, physical power failure, active-write interruption, broader rotation/overwrite/review and least-privilege hardening remain pending. No field deployment implied.
