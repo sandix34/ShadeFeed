@@ -1,0 +1,40 @@
+[Unit]
+Description=ShadeFeed concurrent ingestion
+Wants=vsftpd.service
+After=vsftpd.service
+
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+
+User=sandrine
+Group=sandrine
+SupplementaryGroups=adm umbra_ftp
+
+WorkingDirectory=/home/sandrine/autonomous-wildlife-camera
+
+StateDirectory=shadefeed-ingestion
+StateDirectoryMode=0750
+
+ExecStart=/home/sandrine/autonomous-wildlife-camera/.venv/bin/python -m src.wildlife_station.ingestion.concurrent_cli --db /var/lib/shadefeed-ingestion/ingestion.db --interval 5 --max-jobs 4
+
+Restart=on-failure
+RestartSec=10s
+
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=240s
+
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
