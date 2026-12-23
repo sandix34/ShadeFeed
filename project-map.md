@@ -58,12 +58,12 @@ markmap:
 - Existing stock bench: 164 MP4 files, 153 reusable qualifications after process restart, zero idle SQLite row changes, 10 unconfirmed and 1 waiting
 - Persistent retry/review holds and operator-confirmed offline recovery; 10 NO_LOG files deeply decoded, 1 FAILED deeply decoded, 152 metadata-only and 1 WAIT; transfer states preserved
 - Concurrent log cycles and isolated bounded qualification worker; live FTP closure/qualification sample validated
-- Persistent ingestion service, controlled restart, idle SIGKILL and automatic boot bench-tested; 169 stable videos, 167 reusable qualifications, 2 waiting
-- 442 automated test methods passed per operator; no new external Python dependencies
+- Persistent ingestion service, controlled restart, idle SIGKILL and automatic boot bench-tested; 169 stable videos, 167 ordinary online reusable qualifications; 2 historical UNKNOWN videos additionally recovered offline
+- 442 automated test methods passed per operator and independent Linux rerun; isolated active-decode SIGKILL recovery passed; no new external Python dependencies
 
 ### Not yet validated
-- Broader live-transfer interruption and overwrite reconciliation, operator review/reset and safe resolution of historical pending transfers
-- Media recording index and retention; active-job interruption and 72-hour continuous endurance
+- Broader live-transfer interruption and overwrite reconciliation, general operator review/reset; historical FTP outcomes remain UNKNOWN despite successful recovery
+- Media recording index and retention; interruption during active SQLite result writes and 72-hour continuous endurance
 - Full session identity and cross-source correlation, clock reliability offline, persistent state-transition audit
 - Automatic resolution of ambiguous log generations, inaccessible archive recovery, live-service rotation, power failure and dedicated service permissions
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions
