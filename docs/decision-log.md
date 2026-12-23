@@ -245,3 +245,14 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 **Rationale:** Constrain repeated expensive work and avoid confusing technical decodability with transfer success or original completeness. Offline recovery of all ten NO_LOG videos succeeded (nine additional decodes, one cached), while the unresolved transfer remained held.
 
 **Consequence:** No automatic online recovery or deletion; manual hold override/review workflow, automatic source readiness, long-job isolation, live acquisition tests, dedicated service setup and endurance remain pending. Parameters provisional; no measured electrical savings.
+
+
+## 2026-12-23 — Concurrent live ingestion and supervised restart
+
+**Status:** Implemented and bench-validated on Noctua; not a field qualification.
+
+**Decision:** Bound log work per cycle, require healthy discovered sources and caught-up transfer processing before qualification, and keep long media work in a separate worker/SQLite connection. Preserve readiness changes and queue worker results; fail explicitly if the bounded report queue overflows rather than silently discarding outcomes. Maintain conservative monotonic stability after restart, preserve prior evidence and cache results; do not assume immediate cancellation of an already running job.
+
+**Deployment:** systemd manages the concurrent ingestion service, persistent state under /var/lib/shadefeed-ingestion, automatic failure restart and ordered shutdown. The bench uses the operator account; dedicated least-privilege access and archive rotation policy are still open.
+
+**Evidence:** Real live file waiting-to-qualified transition; four FTP cycles during 23.162 s deep qualification; controlled restart, idle SIGKILL recovery and system boot retained 167 reusable qualifications. See [bench evidence](ingestion-v1.md) and [systemd record](ingestion-systemd.md). No guarantee of recovery during active writes or physical power failure; field, endurance, storage and animal-filtering work remains.
