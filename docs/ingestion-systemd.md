@@ -94,3 +94,8 @@ historical pending resolution, service account separation, storage migration,
 72-hour endurance, power/thermal/network measurements and field validation.
 See [architecture diagrams](ingestion-architecture.md) and
 [ingestion validation evidence](ingestion-v1.md).
+
+
+### Additional active-job recovery check (23 December)
+
+On Noctua, with Umbra disconnected and production ingestion restarted, an isolated concurrent CLI instance used copied logs, a copied FAILED video and its own database. SIGKILL of the private process group during observed FFmpeg execution produced exit -9 and zero qualification records; integrity and foreign-key checks passed. Relaunch produced exactly one FAILED/PROBE_AND_DECODE/DECODE_OK record, then stopped cleanly. Final checks passed; elapsed 35.285 s, temporary files removed. This is not a physical power-loss test or a systemd-supervised crash during an active SQLite write.
