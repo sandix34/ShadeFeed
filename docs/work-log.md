@@ -131,3 +131,10 @@ Operator terminal timestamp confirms the session boundary at 18:51:36 CET. Exten
 - Real service initialized a persistent database; 169 stable files, 167 reusable qualifications, two waiting. Graceful restart and idle SIGKILL recovery preserved all 167 records with SQLite checks OK. Reboot: all three services active, 167 cache hits, zero new qualifications, no automatic restarts on current boot.
 - Added [architecture diagrams](ingestion-architecture.md), [SVG overview](ingestion-architecture.svg), and [systemd deployment/evidence](ingestion-systemd.md).
 - Duration to last technical checkpoint: 1 h 32 min 20 s including observation waits, excluding subsequent documentation time. Not a declared end of session. Remaining validation: active work interruption, power loss, operator holds, retention, storage, endurance and animal filtering.
+
+
+### 23 December — closure extension
+
+- Two historical pending transfers expired to UNKNOWN. With camera disconnected and service stopped, operator backed up the permanent database and recovered both via explicit offline deep decoding. Two records added, 46.636 s; 169 qualified files, transfer evidence preserved, integrity OK, foreign-key violations empty. Service restarted.
+- Isolated concurrent CLI interrupted during active FFmpeg decoding: exit -9, no qualification records, integrity OK; restart produced exactly one DECODE_OK record with FAILED transfer evidence, clean exit and database checks OK. 35.285 s, temporary files removed.
+- Independent rerun of 442 tests using the repository Python sources on Linux/Python 3.12.16: OK (5.884 s). Additional elapsed session duration to be recorded from the operator's next terminal timestamp.
