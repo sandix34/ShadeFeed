@@ -222,4 +222,21 @@ Define persistent retry/review scheduling and uncertain-file recovery without cl
 
 ### Documentation deliverable after continuous integration
 
-When the continuous ingestion architecture is implemented and bench-validated, produce three English-labeled visual diagrams for GitHub: (1) a complete module/data-flow architecture, including FTPS logs, file inspection, transfer correlation, qualification decisions, retry and offline recovery, cache, storage and orchestration; (2) a qualification decision tree; (3) a chronological sequence diagram from Umbra recording to persistent qualification. Verify the diagrams against the actual code and distinguish implemented/bench-tested components from pending work. Provide maintainable Mermaid sources and a zoomable SVG overview, linked from the ingestion documentation and README. This deliverable is requested by the project owner and is pending.
+When the continuous ingestion architecture is implemented and bench-validated, produce three English-labeled visual diagrams for GitHub: (1) a complete module/data-flow architecture, including FTPS logs, file inspection, transfer correlation, qualification decisions, retry and offline recovery, cache, storage and orchestration; (2) a qualification decision tree; (3) a chronological sequence diagram from Umbra recording to persistent qualification. Verify the diagrams against the actual code and distinguish implemented/bench-tested components from pending work. Provide maintainable Mermaid sources and a zoomable SVG overview, linked from the ingestion documentation and README. Delivered on 23 December: [three Mermaid diagrams](ingestion-architecture.md) and [zoomable SVG overview](ingestion-architecture.svg).
+
+
+## 2026-12-23 — Concurrent ingestion and supervised operation
+
+See [architecture diagrams](ingestion-architecture.md) and [systemd installation and validation](ingestion-systemd.md).
+
+### Implementation and real bench evidence
+
+- Bounded log cycles report source health, catch-up and readiness; qualification waits for complete discovered-source processing. Separate qualification worker/connection isolates the long decode from FTP collection. Worker reports are queued rather than overwritten; overflow is explicit. Concurrent CLI supervises both loops and stops cleanly.
+- Historical archive access restored on Noctua (root:adm, 0640 for .3). Reconstruction: 4,802 events, 174 SUCCESS, 1 FAILED, 2 IN_PROGRESS, 0.724 s; idle replay and row changes zero; integrity OK and no foreign-key violations. This does not establish a general rotation or permission policy.
+- Sequential coordination: 12 metadata qualifications in six cycles (28.212 s). Concurrent isolated FAILED sample: DECODE_OK in 23.162 s, with four FTP cycles during qualification; total 40.033 s; database checks passed. Temporary copies removed.
+- Live Umbra test with moving foliage: five new clips observed. One completed file had 50,193,454 bytes matching the successful outcome and METADATA_OK. Another, initially IN_PROGRESS without qualification, later became SUCCESS and received exactly one METADATA_OK row. Controlled concurrent CLI run: 24 cycles, clean exit.
+- Persistent systemd service initialized 4,937 log lines, blocked qualification during backlog, and reached 169 stable files, 167 reusable results (166 METADATA_OK, 1 DECODE_OK), 2 waiting, no new work/cache misses on idle at 14:07:18. Metadata-only qualification is not a full decode or proof of original transfer completeness.
+- Controlled restart at 14:11 and idle SIGKILL at 14:13: service recovered, 167 records preserved, integrity OK and foreign-key check empty. Automatic boot at 14:16:30; by 14:16:55, 169 stable, 167 cache hits, 2 waiting, zero new qualification and errors. At 14:21:19 all three services active, ingestion PID 1120, NRestarts=0. Database checks were performed before reboot, not repeated in this output.
+- Operator reported 442 passing unittest methods (43 added since 399); no independent hardware test rerun by reviewer.
+
+**Remaining:** historical waiting attempts and operator review/reset, overwrite and rotation policy, active-job interruption and physical power failure, dedicated least-privilege service account, recording index/retention, storage integration and 72-hour endurance. Animal-only detection, power and field validation are separate stages. No automatic deletion or field autonomy claimed.
