@@ -14,8 +14,9 @@ Track operator work sessions separately from technical decisions and unattended 
 | 2026-12-20 | 13:15:08 | 15:28:38 | 2 h 13 min 30 s (reconstructed) | Log reader, scanner, runner, CLI and recovery tests |
 | 2026-12-20 | 15:39:17 | 17:21:20 (last retrieved timestamp) | at least 1 h 42 min 03 s (reconstructed) | Transfer correlation, persistent state, expiry, integrated runner, file path resolver |
 | 2026-12-22 | 16:08:50 | 18:51:36 | 2 h 42 min 46 s (elapsed) | Media qualification engine, persistent retry/review limits and offline recovery |
+| 2026-12-23 | 12:48:59 | 14:21:19 | 1 h 32 min 20 s (elapsed checkpoint) | Concurrent ingestion, live FTP, systemd restart and boot validation |
 
-**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = **11 h 00 min 05 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
+**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 32 min 20 s elapsed on 23 December = **12 h 32 min 25 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
 
 Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured. On 20 December, retrieved conversation timestamps bound the first block at 13:15:08–15:28:38 CET and the second block from 15:39:17 CET to at least 17:21:20 CET (last retrieved assistant message before the operator confirmed the final pushes and ended the session). The explicit 10 min 39 s break is excluded; other idle intervals were not measured. The final confirmation time was not available precisely, so the second block and cumulative total are lower-bound conversation reconstructions, not stopwatch measurements. The earlier approximately 15:29 estimate is superseded by the retrieved pause timestamp.
 
@@ -120,3 +121,13 @@ Operator terminal timestamp confirms the session boundary at 18:51:36 CET. Exten
 - Real offline recovery completed in 16 cycles, 353.534 s elapsed. Nine new deep qualifications; one previously decoded NO_LOG sample reused. Final history 164 rows: SUCCESS/METADATA_OK 152; FAILED/DECODE_OK 1; NO_LOG/DECODE_OK 10; IN_PROGRESS/WAIT 1. Final recovery cache hits 10, waiting 1, integrity_check OK, foreign_key_check empty. Thus 163 of 164 stock videos have a positive qualification at the recorded level (152 metadata-only, 11 deep); original completeness and transfer success are not thereby proven. No original media modified; temporary database only.
 
 **Next:** Integrate qualification with fresh log scanning and source health, isolate long decoding from log collection, provide explicit operator reconsideration of held records and safe resolution of the historical pending transfer. Live concurrent FTP, rotation, restart/power loss, retention, dedicated permissions, systemd and endurance remain open. No field deployment or energy measurements.
+
+
+## 2026-12-23 — Concurrent ingestion and supervised service (14:21:19 checkpoint)
+
+- Began 12:48:59, clean feature branch, 399 tests passed; archived log .3 read permission corrected for adm group. Incremental log cycles processed history and blocked qualification until caught up.
+- Implemented coordinator, worker, queued completion reports and concurrent CLI. Operator reported 442 tests passed. Real isolated decoding test verified four independent FTP cycles during a 23.162 s qualification.
+- Umbra moving-foliage test: five new files; observed live waiting-to-SUCCESS/METADATA_OK transition and size agreement on completed sample.
+- Real service initialized a persistent database; 169 stable files, 167 reusable qualifications, two waiting. Graceful restart and idle SIGKILL recovery preserved all 167 records with SQLite checks OK. Reboot: all three services active, 167 cache hits, zero new qualifications, no automatic restarts on current boot.
+- Added [architecture diagrams](ingestion-architecture.md), [SVG overview](ingestion-architecture.svg), and [systemd deployment/evidence](ingestion-systemd.md).
+- Duration to last technical checkpoint: 1 h 32 min 20 s including observation waits, excluding subsequent documentation time. Not a declared end of session. Remaining validation: active work interruption, power loss, operator holds, retention, storage, endurance and animal filtering.
