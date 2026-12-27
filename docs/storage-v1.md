@@ -83,3 +83,39 @@ events. No recording was moved or deleted.
 
 The next development stage is the persistent recording
 catalog in SQLite.
+
+## Persistent recording catalog
+
+Storage V1 introduces a dedicated SQLite catalog, independent
+of the operational ingestion database.
+
+The initial schema separates four entities:
+
+- `storage_volumes`: logical storage volumes and filesystem identifiers.
+- `contents`: unique SHA-256 content identities and file sizes.
+- `recordings`: persistent recording identities and protection status.
+- `recording_locations`: current and historical file locations.
+
+The catalog enforces foreign key constraints and unique active
+locations. Recordings are protected by default. Identical content
+may be associated with multiple distinct recordings.
+
+Schema initialization checks the application identifier, schema
+version and expected schema object names.
+
+### Bench validation — 2026-12-27
+
+- Platform: Noctua, Raspberry Pi 5.
+- Catalog unit tests: 23 passed.
+- Full regression suite: 497 passed.
+- Temporary on-disk catalog creation and reopening: successful.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+- Empty catalog size: 53,248 bytes.
+- Schema version: 1.
+
+The operational ingestion database and original recordings were
+not modified.
+
+Catalog registration, physical volume verification, archival
+operations and retention enforcement remain to be implemented.

@@ -73,3 +73,12 @@ Tests use synthetic or temporary inputs; no real camera data or credentials requ
 Operator confirmed all 474 tests passed on Noctua.
 Real-stock inventory and SHA-256 measurements are documented
 in [Storage V1](../docs/storage-v1.md).
+
+### Storage catalog tests
+
+`test_catalog_store.py` contains 23 unit tests covering schema
+initialization, persistence, referential integrity, content
+identity constraints, recording protection and location history.
+
+Tests use in-memory or temporary SQLite databases and do not
+modify the operational ingestion database.
