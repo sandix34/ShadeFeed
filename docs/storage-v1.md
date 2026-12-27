@@ -52,3 +52,34 @@ Implement bounded SHA-256 content identification with
 physical identity verification before and after reading.
 
 No automatic retention or deletion is authorized.
+
+## 2026-12-27 — Content identity
+
+Implemented SHA-256 calculation using bounded 1 MiB reads.
+The expected physical snapshot is checked before opening,
+against the open descriptor, and after reading.
+
+Unexpected growth, truncation, replacement and detected
+metadata changes invalidate the result. Empty recordings
+are rejected. Files are opened read-only.
+
+### Bench evidence
+
+- Added 17 content identity tests.
+- Full regression suite: 474 tests passed on Noctua.
+- 169 original recordings hashed.
+- 169 unique SHA-256 digests.
+- Zero duplicate content groups.
+- Total bytes processed: 9,093,972,524.
+- Hashing duration: 96.159 seconds.
+- Observed throughput: 94.57 MB/s.
+- Final inventory matched the initial inventory.
+
+These measurements include the effects of filesystem caching
+and are not a raw storage benchmark or an energy measurement.
+
+Identical content does not establish identical wildlife
+events. No recording was moved or deleted.
+
+The next development stage is the persistent recording
+catalog in SQLite.
