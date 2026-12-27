@@ -260,3 +260,30 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 ## 2026-12-23 — Accept ingestion V1 bench baseline
 
 **Status:** Implementation milestone accepted following operator validation and independent unittest rerun. Two historical UNKNOWN transfers deeply decoded without inventing FTP outcomes. 442 tests passed on Noctua, isolated active-decoding SIGKILL recovery passed, and the persistent service was active at 14:47:55 with NRestarts=0. Merge the feature branch into main retaining history; begin storage work on a separate branch. Keep operational code stable during development: the current systemd unit points at the working checkout, so separate deployment before modifying running ingestion behavior. Endurance, physical power failure, active-write interruption, broader rotation/overwrite/review and least-privilege hardening remain pending. No field deployment implied.
+
+
+## 2026-12-27 — Storage V1 catalog foundation
+
+**Status:** Implemented and bench-validated using temporary
+catalogs and the existing recording collection.
+
+**Decision:** Separate logical recording identity, SHA-256 content
+identity and physical file location. Use a dedicated SQLite
+catalog, independent from the ingestion database.
+
+**Rationale:** Preserve original recordings, prevent duplicate
+registration and retain location history without confusing
+identical content with identical wildlife observations.
+
+**Safety:** Protect recordings by default, reject conflicting
+registration evidence and require explicit review of reused
+historical paths. No automatic deletion or archival is enabled.
+
+**Evidence:** 523 automated tests passed on Noctua. Two-pass
+registration of 169 recordings preserved all recording identities,
+with zero duplicate registrations.
+
+**Open:** Qualification integration, physical SSD identity,
+mount protection, archival recovery, remote download verification,
+retention enforcement and power-loss validation.
+

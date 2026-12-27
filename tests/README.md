@@ -66,11 +66,13 @@ Tests use synthetic or temporary inputs; no real camera data or credentials requ
 | --- | ---: |
 | test_recording_inventory.py | 15 |
 | test_content_identity.py | 17 |
-| Storage V1 subtotal | 32 |
+| test_catalog_store.py | 23 |
+| test_catalog_registration.py | 26 |
+| Storage V1 subtotal | 81 |
 | Ingestion V1 baseline | 442 |
-| **Total** | **474** |
+| **Total** | **523** |
 
-Operator confirmed all 474 tests passed on Noctua.
+Operator confirmed all 523 tests passed on Noctua.
 Real-stock inventory and SHA-256 measurements are documented
 in [Storage V1](../docs/storage-v1.md).
 

@@ -16,7 +16,9 @@ Track operator work sessions separately from technical decisions and unattended 
 | 2026-12-22 | 16:08:50 | 18:51:36 | 2 h 42 min 46 s (elapsed) | Media qualification engine, persistent retry/review limits and offline recovery |
 | 2026-12-23 | 12:48:59 | 14:47:55 | 1 h 58 min 56 s (elapsed technical checkpoint) | Concurrent ingestion, live FTP, systemd recovery, offline recovery and active-decode interruption |
 
-**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = **12 h 59 min 01 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
+| 2026-12-27 | 16:53:01 | 17:47:19 | 54 min 18 s (elapsed technical checkpoint) | Storage inventory, SHA-256, persistent catalog and registration |
+
+**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = 12 h 59 min 01 s through 23 December; plus 54 min 18 s on 27 December = **13 h 53 min 19 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
 
 Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured. On 20 December, retrieved conversation timestamps bound the first block at 13:15:08–15:28:38 CET and the second block from 15:39:17 CET to at least 17:21:20 CET (last retrieved assistant message before the operator confirmed the final pushes and ended the session). The explicit 10 min 39 s break is excluded; other idle intervals were not measured. The final confirmation time was not available precisely, so the second block and cumulative total are lower-bound conversation reconstructions, not stopwatch measurements. The earlier approximately 15:29 estimate is superseded by the retrieved pause timestamp.
 
@@ -140,3 +142,29 @@ Operator terminal timestamp confirms the session boundary at 18:51:36 CET. Exten
 - Independent rerun of 442 tests using the repository Python sources on Linux/Python 3.12.16: OK (5.884 s). Final technical checkpoint at 14:47:55 CET: clean synchronized branch, 442 tests passed in 3.702 s on Noctua, ingestion service active (PID 2297, NRestarts=0). Total elapsed on 23 December 1 h 58 min 56 s, including test waits; repository closure work after the checkpoint is excluded.
 
 **Closure decision:** Ingestion V1 implementation is accepted for the bench baseline; merge to main preserving history and start storage on a separate feature branch. Field deployment is not approved by this milestone. Real power failure, sustained endurance, general review/overwrite/rotation and least-privilege hardening remain open.
+
+
+## 2026-12-27 — Storage V1 foundation
+
+- Confirmed terminal timestamps: 16:53:01–17:47:19 CET.
+- Elapsed technical session: 54 min 18 s, including test waits.
+  Subsequent documentation work is excluded.
+- Created a separate Git worktree and Python virtual environment,
+  preserving the operational ingestion checkout on main.
+- Implemented read-only recording inventory, SHA-256 content
+  identity, persistent SQLite catalog and transactional registration.
+- Added 81 unit tests; operator confirmed 523 total tests passed
+  on Noctua.
+- Validated 169 original recordings totaling 9,093,972,524 bytes.
+- All recordings had unique content hashes.
+- Two-pass registration validation completed in 201.385 seconds,
+  with no duplicate registrations or changed recording identities.
+- Original file snapshots remained unchanged.
+- SQLite integrity check passed; no foreign key violations.
+- Four implementation commits pushed through eb9e336.
+- Umbra disconnected; SSD not required for this session.
+
+**Next:** Integrate ingestion qualification evidence with storage,
+verify physical storage volumes, implement disk monitoring and
+design recoverable archival operations. No automated deletion.
+

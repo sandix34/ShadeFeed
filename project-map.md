@@ -22,7 +22,7 @@ markmap:
 - Improve
 - Deploy only after validation
 
-## 2. Current status — 23 December 2026 (feature/ingestion-v1)
+## 2. Current status — 27 December 2026 (feature/storage-v1)
 
 ### Completed
 - Raspberry Pi 5 purchased and initialized
@@ -61,9 +61,18 @@ markmap:
 - Persistent ingestion service, controlled restart, idle SIGKILL and automatic boot bench-tested; 169 stable videos, 167 ordinary online reusable qualifications; 2 historical UNKNOWN videos additionally recovered offline
 - 442 automated test methods passed per operator and independent Linux rerun; isolated active-decode SIGKILL recovery passed; no new external Python dependencies
 
+### Storage V1 foundation
+- Read-only inventory of 169 original recordings
+- Verified SHA-256 content identity
+- Separate persistent SQLite recording catalog
+- Transactional and idempotent recording registration
+- 523 automated tests passed on Noctua
+- SSD and operational storage integration pending
+- [Storage V1 evidence](docs/storage-v1.md)
+
 ### Not yet validated
 - Broader live-transfer interruption and overwrite reconciliation, general operator review/reset; historical FTP outcomes remain UNKNOWN despite successful recovery
-- Media recording index and retention; interruption during active SQLite result writes and 72-hour continuous endurance
+- Operational recording index integration and retention; interruption during active SQLite result writes and 72-hour continuous endurance
 - Full session identity and cross-source correlation, clock reliability offline, persistent state-transition audit
 - Automatic resolution of ambiguous log generations, inaccessible archive recovery, live-service rotation, power failure and dedicated service permissions
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions
