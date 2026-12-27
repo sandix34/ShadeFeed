@@ -119,3 +119,43 @@ not modified.
 
 Catalog registration, physical volume verification, archival
 operations and retention enforcement remain to be implemented.
+
+## Transactional recording registration
+
+The registration layer associates verified content identities
+with persistent recording identifiers and observed locations.
+
+It provides:
+
+- Idempotent recording registration.
+- Transactional consistency and rollback.
+- Concurrent registration without duplicate catalog entries.
+- Explicit conflict detection.
+- Preservation of historical locations.
+- Protection enabled by default.
+
+### Bench validation — 2026-12-27
+
+- Registration unit tests: 26 passed.
+- Full regression suite: 523 passed.
+- Original recordings processed: 169.
+- Original recording volume: 9,093,972,524 bytes.
+- Complete processing passes: 2.
+- New recordings during second pass: 0.
+- Recording identities preserved: 169.
+- Protected recordings: 169.
+- Content identities: 169.
+- Active locations: 169.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+- Catalog size: 176,128 bytes.
+- Total wall-clock duration: 201.385 seconds.
+- Original file snapshots unchanged.
+
+Validation was performed using the existing recording collection
+and a temporary catalog on Noctua.
+
+Production ingestion data was not modified.
+
+Physical volume verification, ingestion qualification integration
+and archival eligibility enforcement remain pending.

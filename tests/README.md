@@ -82,3 +82,9 @@ identity constraints, recording protection and location history.
 
 Tests use in-memory or temporary SQLite databases and do not
 modify the operational ingestion database.
+
+### Storage registration tests
+
+`test_catalog_registration.py` contains 26 unit tests covering
+idempotent registration, conflict detection, transactional rollback,
+location history, persistence and concurrent registration.
