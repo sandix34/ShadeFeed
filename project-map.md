@@ -72,7 +72,10 @@ markmap:
 - Configurable filesystem capacity monitoring
 - Linux mount point and UUID identification
 - System disk rejection and volume guard
-- 688 automated tests passed on Noctua
+- Descriptor-based protected archival access
+- Verified staging and exclusive hard-link publication
+- Catalog schema version 3 and persistent archive journal
+- 841 automated tests passed on Noctua
 - SSD and operational storage integration pending
 - [Storage V1 evidence](docs/storage-v1.md)
 
