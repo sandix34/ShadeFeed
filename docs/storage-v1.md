@@ -317,3 +317,27 @@ These thresholds do not trigger deletion or archival.
 Simulated thresholds did not require filling the filesystem.
 Physical SSD identity verification and power consumption
 measurements remain pending.
+
+## Linux mount table inspection
+
+The mount information reader parses /proc/self/mountinfo
+and identifies exact mount points, device major/minor numbers,
+filesystem types and read-only access modes.
+
+A directory located on a parent filesystem is not accepted
+as an independently mounted volume.
+
+### Bench validation — 2026-12-28
+
+- Mount information unit tests: 22 passed.
+- Full regression suite: 639 passed.
+- Root filesystem: ext4, device 179:2.
+- Boot filesystem: vfat, device 179:1.
+- Physical device identifiers matched both mounted paths.
+- Incoming directory correctly identified as not an exact mount.
+- Future SSD path correctly reported without an active mount.
+- 100 mount table inspections: 0.039022 seconds.
+- Mean inspection duration: approximately 0.390 milliseconds.
+
+SSD filesystem UUID verification and protected write operations
+remain to be implemented.

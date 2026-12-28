@@ -127,3 +127,11 @@ read-only filesystems, unavailable directories, permission
 errors, directory identity changes and descriptor cleanup.
 
 Full regression suite: 617 tests passed on Noctua.
+
+### Mount information tests
+
+`test_mount_info.py` contains 22 unit tests covering Linux
+mountinfo parsing, escaped paths, access modes, malformed
+records, exact mount lookup and ambiguous mounts.
+
+Full regression suite: 639 tests passed on Noctua.
