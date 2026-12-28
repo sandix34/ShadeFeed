@@ -157,3 +157,11 @@ capacity states, read-only volumes and identity changes
 during inspection.
 
 Full regression suite: 688 tests passed on Noctua.
+
+### Protected volume access tests
+
+`test_volume_access.py` contains 26 unit tests covering
+descriptor mount identity, capacity reservation checks,
+volume revalidation, access failures and descriptor cleanup.
+
+Full regression suite: 714 tests passed on Noctua.

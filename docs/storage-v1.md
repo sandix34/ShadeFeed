@@ -397,3 +397,34 @@ It does not authorize an unprotected subsequent write operation.
 
 Descriptor-based archival writes, actual SSD validation,
 disconnect recovery and physical power-loss testing remain pending.
+
+## Descriptor-based protected volume access
+
+Protected volume access retains an open directory descriptor
+and verifies its device identity and Linux mount ID against
+the volume guard report.
+
+The volume is revalidated after descriptor acquisition.
+Planned capacity requirements must remain above the configured
+critical threshold.
+
+Descriptors are closed on normal exit and exceptions.
+
+### Bench validation — 2026-12-28
+
+- Protected volume access unit tests: 26 passed.
+- Full regression suite: 714 passed.
+- Missing SSD: protected access rejected.
+- Ordinary system disk directory: protected access rejected.
+- Boot partition: protected access rejected.
+- Open descriptor count before and after trials: 4.
+- Descriptor leak: none observed.
+- Actual incoming directory descriptor mount ID: 25.
+- Total command wall-clock duration: 0.140 seconds.
+
+Successful protected access was tested with synthetic mount
+reports and real temporary directory descriptors.
+
+Actual SSD acceptance, descriptor-relative archival writes,
+physical disconnection recovery and power-loss validation
+remain pending.
