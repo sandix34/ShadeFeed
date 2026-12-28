@@ -200,3 +200,40 @@ It does not establish archival eligibility or current live-transfer
 readiness.
 
 Persistent qualification linkage remains to be implemented.
+
+## Catalog schema version 2
+
+The persistent catalog now includes the
+`recording_qualifications` table.
+
+Qualification links reference a historical recording location
+and retain source qualification identifiers, transfer evidence,
+assessment state and qualification metadata.
+
+The source identifier scopes qualification identifiers to an
+ingestion database identity. Operational source identity
+management remains pending.
+
+Existing version 1 catalogs can be migrated transactionally
+without deleting or rewriting their recording history.
+
+### Migration validation — 2026-12-28
+
+- Migration unit tests: 17 passed.
+- Full regression suite: 566 passed.
+- Historical version 1 implementation: commit 9666989.
+- Version 1 database size: 53,248 bytes.
+- Version 2 database size: 69,632 bytes.
+- Migration elapsed time: 0.014398 seconds.
+- Existing records preserved: verified.
+- Historical recording locations preserved: verified.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+
+A simulated failure during migration verified transactional
+rollback. The historical schema migration was additionally
+validated on a temporary on-disk database with synthetic records.
+
+No operational database was migrated.
+Qualification link registration and source identity management
+remain to be implemented.

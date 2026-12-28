@@ -4,15 +4,21 @@ import sqlite3
 
 
 CATALOG_APPLICATION_ID = 0x53465354
-CATALOG_SCHEMA_VERSION = 1
+CATALOG_SCHEMA_VERSION = 2
 
-SCHEMA_OBJECTS = {
+SCHEMA_V1_OBJECTS = {
     "storage_volumes",
     "contents",
     "recordings",
     "recording_locations",
     "idx_current_location",
     "idx_current_recording",
+}
+
+
+SCHEMA_OBJECTS = SCHEMA_V1_OBJECTS | {
+    "recording_qualifications",
+    "idx_recording_qualifications_location",
 }
 
 
@@ -24,6 +30,130 @@ def connect_catalog(db_path):
     connection.execute("PRAGMA busy_timeout = 5000")
 
     return connection
+
+
+def _create_qualification_schema(connection):
+    """Create the version 2 qualification linkage schema."""
+
+    connection.execute("""
+        CREATE TABLE recording_qualifications (
+            link_id INTEGER PRIMARY KEY,
+
+            location_id INTEGER NOT NULL,
+
+            source_id TEXT NOT NULL,
+            source_qualification_id INTEGER NOT NULL,
+            source_path TEXT NOT NULL,
+
+            transfer_evidence TEXT NOT NULL,
+            received_bytes INTEGER,
+
+            start_event_id INTEGER,
+            outcome_event_id INTEGER,
+
+            action TEXT NOT NULL,
+            qualification_status TEXT NOT NULL,
+            storage_state TEXT NOT NULL,
+            assessment_reason TEXT NOT NULL,
+
+            qualification_version INTEGER NOT NULL,
+            source_created_at TEXT NOT NULL,
+            result_json TEXT NOT NULL,
+
+            linked_at TEXT NOT NULL DEFAULT (
+                strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            ),
+
+            FOREIGN KEY (location_id)
+                REFERENCES recording_locations(location_id)
+                ON DELETE RESTRICT,
+
+            UNIQUE (source_id, source_qualification_id),
+
+            CHECK (length(trim(source_id)) > 0),
+            CHECK (instr(source_id, char(0)) = 0),
+
+            CHECK (
+                typeof(source_qualification_id) = 'integer'
+                AND source_qualification_id > 0
+            ),
+
+            CHECK (substr(source_path, 1, 1) = '/'),
+            CHECK (instr(source_path, char(0)) = 0),
+            CHECK (
+                source_path || '/' NOT LIKE '%/../%'
+            ),
+
+            CHECK (
+                received_bytes IS NULL
+                OR (
+                    typeof(received_bytes) = 'integer'
+                    AND received_bytes >= 0
+                )
+            ),
+
+            CHECK (
+                start_event_id IS NULL
+                OR (
+                    typeof(start_event_id) = 'integer'
+                    AND start_event_id > 0
+                )
+            ),
+
+            CHECK (
+                outcome_event_id IS NULL
+                OR (
+                    typeof(outcome_event_id) = 'integer'
+                    AND outcome_event_id > 0
+                )
+            ),
+
+            CHECK (
+                storage_state IN (
+                    'QUALIFIED',
+                    'UNCERTAIN',
+                    'PENDING',
+                    'REVIEW'
+                )
+            ),
+
+            CHECK (
+                typeof(qualification_version) = 'integer'
+                AND qualification_version > 0
+            ),
+
+            CHECK (length(trim(transfer_evidence)) > 0),
+            CHECK (length(trim(action)) > 0),
+            CHECK (length(trim(qualification_status)) > 0),
+            CHECK (length(trim(assessment_reason)) > 0),
+            CHECK (length(trim(source_created_at)) > 0),
+            CHECK (length(trim(result_json)) > 0),
+
+            CHECK (
+                storage_state != 'QUALIFIED'
+                OR (
+                    transfer_evidence = 'SUCCESS'
+                    AND (
+                        (qualification_status = 'METADATA_OK'
+                            AND action = 'PROBE')
+                        OR
+                        (qualification_status = 'DECODE_OK'
+                            AND action = 'PROBE_AND_DECODE')
+                    )
+                    AND received_bytes IS NOT NULL
+                    AND received_bytes > 0
+                    AND start_event_id IS NOT NULL
+                    AND outcome_event_id IS NOT NULL
+                    AND start_event_id != outcome_event_id
+                )
+            )
+        )
+    """)
+
+    connection.execute("""
+        CREATE INDEX idx_recording_qualifications_location
+        ON recording_qualifications (location_id, link_id)
+    """)
 
 
 def initialize_catalog(connection):
@@ -58,6 +188,20 @@ def initialize_catalog(connection):
         }
 
         if application_id == CATALOG_APPLICATION_ID:
+
+            if version == 1:
+                if objects != SCHEMA_V1_OBJECTS:
+                    raise ValueError(
+                        "Incomplete or unexpected version 1 schema"
+                    )
+
+                _create_qualification_schema(connection)
+
+                connection.execute(
+                    f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
+                )
+
+                return
             if version != CATALOG_SCHEMA_VERSION:
                 raise ValueError("Unsupported catalog schema version")
 
@@ -179,6 +323,8 @@ def initialize_catalog(connection):
             ON recording_locations (recording_id)
             WHERE ended_at IS NULL
         """)
+
+        _create_qualification_schema(connection)
 
         connection.execute(
             f"PRAGMA application_id = {CATALOG_APPLICATION_ID}"

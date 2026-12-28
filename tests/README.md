@@ -98,3 +98,11 @@ read-only database access, latest-record selection, physical
 identity matching and conservative qualification assessment.
 
 Full regression suite: 549 tests passed on Noctua on 2026-12-28.
+
+### Catalog migration tests
+
+`test_catalog_migration.py` contains 17 unit tests covering
+version 1 to version 2 migration, transactional rollback,
+existing record preservation and qualification link constraints.
+
+Full regression suite: 566 tests passed on Noctua.
