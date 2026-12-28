@@ -625,3 +625,47 @@ on the microSD with simulated volume verification.
 Inspection is read-only and provides point-in-time evidence.
 Automatic reconciliation decisions, operational volume binding,
 unexpected interruption testing and SSD validation remain pending.
+
+## Archive reconciliation decision policy
+
+The reconciliation policy compares persistent journal
+events with read-only physical archive evidence.
+
+It distinguishes operations requiring initial staging,
+staging verification, publication resumption, publication
+verification, publication confirmation, waiting or review.
+
+Decisions retain the operation ID and observed journal
+event ID to support subsequent stale-decision checks.
+
+The policy does not modify files or the catalog.
+
+### Bench validation — 2026-12-28
+
+- Reconciliation policy unit tests: 35 passed.
+- Full regression suite: 908 passed.
+- Six integrated reconciliation scenarios passed.
+- Unrecorded physical staging correctly identified.
+- Unrecorded physical publication correctly identified.
+- Publication confirmation duration: 0.173 seconds.
+- Unrecorded publication assessment: 0.171 seconds.
+- Missing final archive name assessment: 0.088 seconds.
+- Total integration duration: 2.588 seconds.
+- Command wall-clock duration: 2.780 seconds.
+- Three persistent journal events preserved.
+- No journal changes during policy assessment.
+- Original catalog locations unchanged.
+- Original snapshot and SHA-256 unchanged.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+- Actual volume protection unchanged.
+
+The integration test used a real recording and isolated
+destination directories with simulated volume verification.
+
+Journal updates between scenarios were explicitly performed
+using actual staging and publication results.
+
+Automated recovery execution, destination volume binding,
+durability checks and unexpected termination testing
+remain pending.

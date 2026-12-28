@@ -81,11 +81,13 @@ Tests use synthetic or temporary inputs; no real camera data or credentials requ
 | test_archive_schema.py | 25 |
 | test_archive_journal.py | 23 |
 | test_archive_transitions.py | 28 |
-| Storage V1 subtotal | 399 |
+| test_archive_evidence.py | 32 |
+| test_archive_reconciliation.py | 35 |
+| Storage V1 subtotal | 466 |
 | Ingestion V1 baseline | 442 |
-| **Total** | **841** |
+| **Total** | **908** |
 
-Operator confirmed all 841 tests passed on Noctua.
+Operator confirmed all 908 tests passed on Noctua.
 Real-stock inventory and SHA-256 measurements are documented
 in [Storage V1](../docs/storage-v1.md).
 
@@ -226,3 +228,12 @@ size and hash mismatches, unsafe file types, file changes,
 read failures, volume removal and descriptor cleanup.
 
 Full regression suite: 873 tests passed on Noctua.
+
+### Archive reconciliation policy tests
+
+test_archive_reconciliation.py contains 35 unit tests
+covering interrupted operation assessment, persistent
+evidence matching, hard-link identity, ambiguous states,
+review suspension and conservative recovery recommendations.
+
+Full regression suite: 908 tests passed on Noctua.
