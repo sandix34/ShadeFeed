@@ -90,11 +90,12 @@ Tests use synthetic or temporary inputs; no real camera data or credentials requ
 | test_multi_volume_schema.py | 20 |
 | test_archive_location_store.py | 29 |
 | test_archive_eligibility.py | 28 |
-| Storage V1 subtotal | 635 |
+| test_ingestion_source_identity.py | 24 |
+| Storage V1 subtotal | 659 |
 | Ingestion V1 baseline | 442 |
-| **Total** | **1077** |
+| **Total** | **1101** |
 
-Operator confirmed all 1077 tests passed on Noctua.
+Operator confirmed all 1101 tests passed on Noctua.
 Real-stock inventory and SHA-256 measurements are documented
 in [Storage V1](../docs/storage-v1.md).
 
@@ -311,3 +312,14 @@ observations, active transfers, invalid paths, unavailable
 sources and read-only candidate inspection.
 
 Full regression suite: 1077 tests passed on Noctua.
+
+
+### Ingestion source identity tests
+
+test_ingestion_source_identity.py contains 24 unit tests
+covering database enrollment, filesystem and inode identity,
+schema validation, historical qualification anchors,
+read-only access, database replacement detection,
+identity changes during access and descriptor cleanup.
+
+Full regression suite: 1101 tests passed on Noctua.

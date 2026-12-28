@@ -945,3 +945,46 @@ Operational ingestion source identity, actual log readiness
 and coordination with concurrent ingestion remain pending.
 
 Uncertain recordings remain protected.
+
+## Ingestion source identity verification
+
+Storage V1 verifies the identity of the ingestion database
+before accepting qualification evidence.
+
+The source binding includes an assigned source UUID,
+canonical database path, filesystem UUID, database inode
+and a historical qualification anchor with a SHA-256 digest.
+
+The verification checks physical database identity,
+expected schema and historical anchor consistency.
+Normal additions to the qualification history are allowed.
+
+Connections are opened in read-only mode.
+Source verification is repeated before and after access.
+
+### Bench validation — 2026-12-28
+
+- Ingestion source identity unit tests: 24 passed.
+- Full regression suite: 1101 passed.
+- Operational source enrollment: verified.
+- Historical qualification anchor ID: 169.
+- Qualification records accessible: 169.
+- Enrollment duration: 0.008 seconds.
+- Incorrect inode: rejected.
+- Incorrect anchor digest: rejected.
+- Missing anchor: rejected.
+- Verified connections: 10.
+- Mean verified connection duration: 2.201 milliseconds.
+- Database access: read-only.
+- Database writes: 0.
+- Total integration duration: 0.039 seconds.
+- Command wall-clock duration: 0.147 seconds.
+
+The source binding was temporary and was not persisted.
+
+Persistent binding configuration and operational ingestion
+readiness verification remain pending.
+
+Source binding detects common accidental database replacement
+and historical anchor inconsistencies. It does not provide
+cryptographic authentication of the complete database.
