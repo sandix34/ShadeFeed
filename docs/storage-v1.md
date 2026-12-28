@@ -428,3 +428,39 @@ reports and real temporary directory descriptors.
 Actual SSD acceptance, descriptor-relative archival writes,
 physical disconnection recovery and power-loss validation
 remain pending.
+
+## Verified temporary recording copies
+
+The staging component copies original recordings in bounded
+chunks to an exclusively created temporary file using a
+protected directory descriptor.
+
+Source identity is checked before, during and after copying.
+The staged file is synchronized and independently reread
+for SHA-256 verification.
+
+Existing temporary files are never overwritten.
+Failed staging files may remain for explicit recovery.
+Original recordings are not deleted.
+
+### Bench validation — 2026-12-28
+
+- Verified copy unit tests: 24 passed.
+- Full regression suite: 738 passed.
+- Real 4K recording size: 100,040,572 bytes.
+- Source SHA-256 duration: 1.167 seconds.
+- Verified copy duration: 1.503 seconds.
+- Effective processing throughput: 66.56 MB/s.
+- Independent SHA-256 verification: passed.
+- Duplicate staging attempt: rejected.
+- Original and staged file snapshots unchanged.
+- Total command wall-clock duration: 2.940 seconds.
+
+The test used a real recording, a temporary microSD destination
+and an isolated simulated volume verification report.
+No operational protection was modified.
+
+Measured throughput is not raw physical disk throughput.
+
+Final publication, persistent archival operation tracking,
+interruption recovery and actual SSD validation remain pending.

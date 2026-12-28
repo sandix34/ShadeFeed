@@ -165,3 +165,12 @@ descriptor mount identity, capacity reservation checks,
 volume revalidation, access failures and descriptor cleanup.
 
 Full regression suite: 714 tests passed on Noctua.
+
+### Verified copy tests
+
+`test_verified_copy.py` contains 24 unit tests covering
+bounded copying, content hash verification, exclusive file
+creation, short writes, synchronization failures, source and
+destination changes, volume removal and descriptor cleanup.
+
+Full regression suite: 738 tests passed on Noctua.
