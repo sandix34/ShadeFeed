@@ -537,3 +537,50 @@ Migration rollback tested with simulated failures.
 
 Archive state transition enforcement, operation orchestration
 and interruption reconciliation remain to be implemented.
+
+## Transactional archive operation journal
+
+The archive journal records persistent operation intentions
+and enforces conservative state transitions:
+
+- PLANNED: archive operation reserved.
+- STAGED: temporary recording copy verified.
+- PUBLISHED: final archive publication verified.
+- REVIEW: operation suspended for investigation.
+
+Identical event retries are idempotent.
+Conflicting evidence and invalid transitions are rejected.
+Previous events remain available for investigation.
+
+### Bench validation — 2026-12-28
+
+- Archive planning unit tests: 23 passed.
+- Archive transition unit tests: 28 passed.
+- Full regression suite: 841 passed.
+- Verified staging duration: 1.445 seconds.
+- Verified publication duration: 0.175 seconds.
+- Total integration duration: 3.002 seconds.
+- Command wall-clock duration: 3.189 seconds.
+- SQLite connections closed and reopened between stages.
+- All three journal states successfully restored.
+- Staging evidence reconstructed from persistent records.
+- Publication journal retry: idempotent.
+- Independent archive SHA-256 verification: passed.
+- Original catalog locations unchanged.
+- Original file snapshot and SHA-256 unchanged.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+- Actual volume protection unchanged.
+
+The destination was an isolated temporary microSD directory
+using a simulated volume verification report.
+
+This validation demonstrates journal persistence after
+controlled database reopening, not recovery after an
+unexpected process termination or physical power failure.
+
+Operational eligibility checks, archive location registration,
+interruption reconciliation and physical SSD acceptance
+remain pending.
+
+No original recording was deleted.

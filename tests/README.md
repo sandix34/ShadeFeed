@@ -75,11 +75,17 @@ Tests use synthetic or temporary inputs; no real camera data or credentials requ
 | test_mount_info.py | 22 |
 | test_block_device.py | 21 |
 | test_volume_guard.py | 28 |
-| Storage V1 subtotal | 246 |
+| test_volume_access.py | 26 |
+| test_verified_copy.py | 24 |
+| test_archive_publication.py | 27 |
+| test_archive_schema.py | 25 |
+| test_archive_journal.py | 23 |
+| test_archive_transitions.py | 28 |
+| Storage V1 subtotal | 399 |
 | Ingestion V1 baseline | 442 |
-| **Total** | **688** |
+| **Total** | **841** |
 
-Operator confirmed all 688 tests passed on Noctua.
+Operator confirmed all 841 tests passed on Noctua.
 Real-stock inventory and SHA-256 measurements are documented
 in [Storage V1](../docs/storage-v1.md).
 
@@ -194,3 +200,20 @@ Existing migration tests were adapted to the current
 catalog schema version while retaining version 1 coverage.
 
 Full regression suite: 790 tests passed on Noctua.
+
+### Archive operation planning tests
+
+test_archive_journal.py contains 23 unit tests covering
+transactional planning, operation identity, destination
+reservation, conflict detection and persistence.
+
+Full regression suite: 813 tests passed on Noctua.
+
+### Archive transition tests
+
+test_archive_transitions.py contains 28 unit tests covering
+state transitions, physical evidence validation, idempotent
+retries, review suspension, transaction rollback, history
+preservation and database reopening.
+
+Full regression suite: 841 tests passed on Noctua.
