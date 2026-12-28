@@ -464,3 +464,39 @@ Measured throughput is not raw physical disk throughput.
 
 Final publication, persistent archival operation tracking,
 interruption recovery and actual SSD validation remain pending.
+
+## Safe archive publication
+
+The publication component creates a final MP4 filename using
+an exclusive descriptor-based hard link to a verified staged
+recording.
+
+The staged content is checked before and after publication.
+Existing destination files are never overwritten.
+
+The temporary and final names share the same inode.
+Both names remain available until controlled reconciliation.
+
+### Bench validation — 2026-12-28
+
+- Archive publication unit tests: 27 passed.
+- Full regression suite: 765 passed.
+- Real 4K recording size: 100,040,572 bytes.
+- Verified staging duration: 1.506 seconds.
+- Publication duration: 0.168 seconds.
+- Combined staging and publication: 1.674 seconds.
+- Total command wall-clock duration: 2.131 seconds.
+- Existing destination collision: rejected.
+- Temporary and final names share the same inode.
+- Link count: 2.
+- Independent final SHA-256 verification: passed.
+- Original file snapshot unchanged.
+
+Validation used a temporary microSD destination and an
+isolated simulated volume verification report.
+
+Linux caching may affect measured transfer durations.
+Actual SSD deployment, persistent archival operation
+tracking and interruption reconciliation remain pending.
+
+No original recording was deleted.

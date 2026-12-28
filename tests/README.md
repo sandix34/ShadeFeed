@@ -174,3 +174,12 @@ creation, short writes, synchronization failures, source and
 destination changes, volume removal and descriptor cleanup.
 
 Full regression suite: 738 tests passed on Noctua.
+
+### Archive publication tests
+
+`test_archive_publication.py` contains 27 unit tests covering
+exclusive publication, hard-link identity, destination
+collisions, content verification, synchronization failures,
+volume removal and descriptor cleanup.
+
+Full regression suite: 765 tests passed on Noctua.
