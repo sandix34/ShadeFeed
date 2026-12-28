@@ -4,7 +4,7 @@ import sqlite3
 
 
 CATALOG_APPLICATION_ID = 0x53465354
-CATALOG_SCHEMA_VERSION = 3
+CATALOG_SCHEMA_VERSION = 4
 
 SCHEMA_V1_OBJECTS = {
     "storage_volumes",
@@ -22,10 +22,17 @@ SCHEMA_V2_OBJECTS = SCHEMA_V1_OBJECTS | {
 }
 
 
-SCHEMA_OBJECTS = SCHEMA_V2_OBJECTS | {
+SCHEMA_V3_OBJECTS = SCHEMA_V2_OBJECTS | {
     "archive_operations",
     "archive_events",
     "idx_archive_events_operation",
+}
+
+
+SCHEMA_OBJECTS = (
+    SCHEMA_V3_OBJECTS - {"idx_current_recording"}
+) | {
+    "idx_current_recording_volume",
 }
 
 
@@ -311,6 +318,98 @@ def _create_archive_schema(connection):
     """)
 
 
+def _validate_location_index(connection, name, columns):
+    """Verify the active recording location index."""
+
+    indexes = {
+        row[1]: row
+        for row in connection.execute(
+            "PRAGMA index_list(recording_locations)"
+        )
+    }
+
+    index = indexes.get(name)
+
+    if (
+        index is None
+        or index[2] != 1
+        or index[4] != 1
+    ):
+        raise ValueError(
+            "Invalid active recording location index"
+        )
+
+    actual_columns = tuple(
+        row[2]
+        for row in connection.execute(
+            f"PRAGMA index_info({name})"
+        )
+    )
+
+    if actual_columns != columns:
+        raise ValueError(
+            "Unexpected active location index columns"
+        )
+
+    row = connection.execute(
+        """
+        SELECT sql
+        FROM sqlite_schema
+        WHERE type = 'index'
+        AND name = ?
+        """,
+        (name,),
+    ).fetchone()
+
+    if row is None or row[0] is None:
+        raise ValueError(
+            "Missing active location index definition"
+        )
+
+    normalized = " ".join(
+        row[0].lower().split()
+    )
+
+    predicate = normalized.partition(" where ")[2]
+
+    if predicate != "ended_at is null":
+        raise ValueError(
+            "Unexpected active location index predicate"
+        )
+
+
+def _create_multi_volume_index(connection):
+    """Allow one active recording location per volume."""
+
+    connection.execute("""
+        CREATE UNIQUE INDEX idx_current_recording_volume
+        ON recording_locations (recording_id, volume_id)
+        WHERE ended_at IS NULL
+    """)
+
+    _validate_location_index(
+        connection,
+        "idx_current_recording_volume",
+        ("recording_id", "volume_id"),
+    )
+
+
+def _migrate_location_index(connection):
+    """Replace the legacy single-location index transactionally."""
+
+    _validate_location_index(
+        connection,
+        "idx_current_recording",
+        ("recording_id",),
+    )
+
+    connection.execute(
+        "DROP INDEX idx_current_recording"
+    )
+
+    _create_multi_volume_index(connection)
+
+
 def initialize_catalog(connection):
     """Initialize a new catalog or verify an existing schema."""
 
@@ -352,6 +451,7 @@ def initialize_catalog(connection):
 
                 _create_qualification_schema(connection)
                 _create_archive_schema(connection)
+                _migrate_location_index(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -366,6 +466,22 @@ def initialize_catalog(connection):
                     )
 
                 _create_archive_schema(connection)
+                _migrate_location_index(connection)
+
+                connection.execute(
+                    f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
+                )
+
+                return
+
+            if version == 3:
+
+                if objects != SCHEMA_V3_OBJECTS:
+                    raise ValueError(
+                        "Incomplete or unexpected version 3 schema"
+                    )
+
+                _migrate_location_index(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -378,6 +494,12 @@ def initialize_catalog(connection):
 
             if objects != SCHEMA_OBJECTS:
                 raise ValueError("Incomplete or unexpected catalog schema")
+
+            _validate_location_index(
+                connection,
+                "idx_current_recording_volume",
+                ("recording_id", "volume_id"),
+            )
 
             return
 
@@ -489,11 +611,7 @@ def initialize_catalog(connection):
             WHERE ended_at IS NULL
         """)
 
-        connection.execute("""
-            CREATE UNIQUE INDEX idx_current_recording
-            ON recording_locations (recording_id)
-            WHERE ended_at IS NULL
-        """)
+        _create_multi_volume_index(connection)
 
         _create_qualification_schema(connection)
         _create_archive_schema(connection)

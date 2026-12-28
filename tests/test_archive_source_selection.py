@@ -111,33 +111,6 @@ class ArchiveSourceSelectionTests(unittest.TestCase):
 
     def add_active_copy(self, volume_id="backup"):
 
-        # Allow multiple volumes in this isolated test catalog
-        # while the production schema remains at version 3.
-
-        columns = [
-            row[2]
-            for row in self.db.execute(
-                "PRAGMA index_info(idx_current_recording)"
-            )
-        ]
-
-        if columns == ["recording_id"]:
-
-            self.db.execute(
-                "DROP INDEX idx_current_recording"
-            )
-
-            self.db.execute(
-                """
-                CREATE UNIQUE INDEX idx_current_recording
-                ON recording_locations (
-                    recording_id,
-                    volume_id
-                )
-                WHERE ended_at IS NULL
-                """
-            )
-
         cursor = self.db.execute(
             """
             INSERT INTO recording_locations (

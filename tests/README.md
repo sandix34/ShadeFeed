@@ -87,11 +87,12 @@ Tests use synthetic or temporary inputs; no real camera data or credentials requ
 | test_archive_durability.py | 25 |
 | test_archive_recovery.py | 28 |
 | test_archive_source_selection.py | 15 |
-| Storage V1 subtotal | 558 |
+| test_multi_volume_schema.py | 20 |
+| Storage V1 subtotal | 578 |
 | Ingestion V1 baseline | 442 |
-| **Total** | **1000** |
+| **Total** | **1020** |
 
-Operator confirmed all 1000 tests passed on Noctua.
+Operator confirmed all 1020 tests passed on Noctua.
 Real-stock inventory and SHA-256 measurements are documented
 in [Storage V1](../docs/storage-v1.md).
 
@@ -278,3 +279,15 @@ active locations, persistent operation identity,
 inactive sources and destination conflicts.
 
 Full regression suite: 1000 tests passed on Noctua.
+
+### Multi-volume schema tests
+
+test_multi_volume_schema.py contains 20 unit tests covering
+multi-volume recording locations, index validation,
+migration from all legacy schema versions, transactional
+rollback and preservation of catalog data.
+
+Existing catalog and migration tests were adapted to
+schema version 4 while retaining historical coverage.
+
+Full regression suite: 1020 tests passed on Noctua.

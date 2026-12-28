@@ -21,6 +21,14 @@ def make_version_one(db):
     """Prepare a synthetic version 1 schema for migration tests."""
 
     initialize_catalog(db)
+
+    db.execute("DROP INDEX idx_current_recording_volume")
+
+    db.execute("""
+        CREATE UNIQUE INDEX idx_current_recording
+        ON recording_locations (recording_id)
+        WHERE ended_at IS NULL
+    """)
     db.execute("DROP TABLE archive_events")
     db.execute("DROP TABLE archive_operations")
     db.execute("DROP TABLE recording_qualifications")
@@ -161,11 +169,11 @@ class CatalogMigrationTests(unittest.TestCase):
         )
 
     def test_new_catalog_uses_current_version(self):
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 3)
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 4)
         self.assertEqual(schema_objects(self.db), SCHEMA_OBJECTS)
         self.assertEqual(
             self.db.execute("PRAGMA user_version").fetchone()[0],
-            3,
+            4,
         )
 
     def test_migration_preserves_existing_records(self):
@@ -225,7 +233,7 @@ class CatalogMigrationTests(unittest.TestCase):
 
                 self.assertEqual(
                     db.execute("PRAGMA user_version").fetchone()[0],
-                    3,
+                    4,
                 )
                 self.assertEqual(
                     db.execute("PRAGMA integrity_check").fetchone()[0],

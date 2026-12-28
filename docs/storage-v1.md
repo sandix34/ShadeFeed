@@ -816,3 +816,43 @@ destination volume.
 Multiple active locations were simulated in isolated
 test catalogs. The operational catalog schema remains
 at version 3 pending transactional migration.
+
+## Catalog schema version 4 — multi-volume locations
+
+Schema version 4 replaces the legacy single-location
+uniqueness index with a multi-volume location index.
+
+Each recording may have one active physical location
+per registered storage volume.
+
+Existing path uniqueness and location history constraints
+are preserved.
+
+Transactional migration is supported directly from
+schema versions 1, 2 and 3.
+
+### Bench validation — 2026-12-28
+
+- Multi-volume schema unit tests: 20 passed.
+- Full regression suite: 1020 passed.
+- Historical version 3 implementation used for migration.
+- Migration duration: 0.011396 seconds.
+- All existing rows in the seven catalog tables preserved.
+- Recording, qualification and archive history unchanged.
+- Two active locations for one recording accepted.
+- Duplicate active location on the same volume rejected.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+- Migrated database size: 102400 bytes.
+- Original recording unchanged.
+- Total integration duration: 0.421 seconds.
+- Command wall-clock duration: 0.517 seconds.
+
+The validation used a temporary catalog, a real recording
+and explicitly synthetic qualification and journal fixtures.
+
+Migration rollback tested for all three legacy schema versions.
+No operational database was migrated.
+
+Automatic registration of verified archive locations
+remains to be implemented.

@@ -262,7 +262,7 @@ class CatalogStoreTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.add_location(recording_id="recording-2")
 
-    def test_recording_has_one_active_location(self):
+    def test_recording_has_one_active_location_per_volume(self):
         self.seed_catalog()
         self.add_location()
 
