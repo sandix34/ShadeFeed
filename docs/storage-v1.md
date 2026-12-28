@@ -237,3 +237,45 @@ validated on a temporary on-disk database with synthetic records.
 No operational database was migrated.
 Qualification link registration and source identity management
 remain to be implemented.
+
+## Transactional qualification linkage
+
+The linkage component associates an ingestion qualification
+with an identified recording location in the storage catalog.
+
+It verifies the source path, physical file snapshot and catalog
+content size before inserting a qualification link.
+
+Repeated identical associations are idempotent.
+Conflicting associations are rejected without overwriting
+existing records.
+
+### Bench validation — 2026-12-28
+
+- Linkage unit tests: 26 passed.
+- Full regression suite: 592 passed.
+- Original recordings processed: 169.
+- Complete processing passes: 2.
+- Unique recording identifiers: 169.
+- Qualification links: 169.
+- QUALIFIED: 166.
+- UNCERTAIN: 3.
+- Duplicate registrations: 0.
+- Duplicate qualification links: 0.
+- Protected recordings: 169.
+- Schema version: 2.
+- Database size: 344,064 bytes.
+- Total command wall-clock duration: 200.392 seconds.
+- User CPU time: 17.590 seconds.
+- System CPU time: 5.594 seconds.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+- Recording and linkage identifiers preserved.
+- Original file snapshots unchanged.
+
+The ingestion database was accessed in read-only mode.
+The storage catalog and source identifier were temporary.
+
+Physical volume verification, live-file eligibility checks and
+operational ingestion source identity management remain pending.
+No archival or deletion operation was performed.

@@ -106,3 +106,12 @@ version 1 to version 2 migration, transactional rollback,
 existing record preservation and qualification link constraints.
 
 Full regression suite: 566 tests passed on Noctua.
+
+### Qualification linkage tests
+
+`test_qualification_link_store.py` contains 26 unit tests covering
+idempotent linkage, physical snapshot and path matching,
+conflict detection, transaction rollback, historical locations
+and concurrent registration.
+
+Full regression suite: 592 tests passed on Noctua.
