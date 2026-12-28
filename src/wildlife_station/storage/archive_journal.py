@@ -209,8 +209,9 @@ def plan_archive(
     recording_id,
     destination_volume_id,
     destination_filename,
+    source_location_id=None,
 ):
-    """Reserve an archive destination before physical file creation."""
+    """Reserve an archive destination using an unambiguous source."""
 
     _check_connection(connection)
     _validate_operation_id(operation_id)
@@ -222,10 +223,26 @@ def plan_archive(
 
     _validate_final_name(destination_filename)
 
+    if source_location_id is not None and (
+        type(source_location_id) is not int
+        or source_location_id <= 0
+    ):
+        raise ValueError("Invalid source location ID")
+
     with connection:
         connection.execute("BEGIN IMMEDIATE")
 
-        source = connection.execute(
+        existing = _read_record(
+            connection,
+            operation_id,
+        )
+
+        selected_location_id = source_location_id
+
+        if existing is not None and selected_location_id is None:
+            selected_location_id = existing.plan.source_location_id
+
+        sources = connection.execute(
             """
             SELECT
                 l.location_id,
@@ -245,14 +262,26 @@ def plan_archive(
                 ON c.sha256 = r.sha256
             WHERE l.recording_id = ?
                 AND l.ended_at IS NULL
+                AND (? IS NULL OR l.location_id = ?)
             """,
-            (recording_id,),
-        ).fetchone()
+            (
+                recording_id,
+                selected_location_id,
+                selected_location_id,
+            ),
+        ).fetchall()
 
-        if source is None:
+        if not sources:
             raise ArchiveJournalConflict(
-                "No active source recording location"
+                "No matching active source recording location"
             )
+
+        if len(sources) != 1:
+            raise ArchiveJournalConflict(
+                "Explicit source location selection required"
+            )
+
+        source = sources[0]
 
         if source[5] != source[9]:
             raise ArchiveJournalConflict(
@@ -276,12 +305,9 @@ def plan_archive(
                 "Destination volume has no filesystem UUID"
             )
 
-        if (
-            source[1] == destination_volume_id
-            and source[2] == destination_filename
-        ):
+        if source[1] == destination_volume_id:
             raise ArchiveJournalConflict(
-                "Archive destination is the source location"
+                "Archive destination is the source volume"
             )
 
         plan = ArchivePlan(
@@ -297,11 +323,6 @@ def plan_archive(
             expected_size_bytes=source[9],
         )
 
-        existing = _read_record(
-            connection,
-            operation_id,
-        )
-
         if existing is not None:
 
             if existing.plan != plan:
@@ -310,6 +331,32 @@ def plan_archive(
                 )
 
             return existing
+
+        occupied = connection.execute(
+            """
+            SELECT location_id
+            FROM recording_locations
+            WHERE volume_id = ?
+            AND (
+                relative_path = ?
+                OR (
+                    recording_id = ?
+                    AND ended_at IS NULL
+                )
+            )
+            LIMIT 1
+            """,
+            (
+                destination_volume_id,
+                destination_filename,
+                recording_id,
+            ),
+        ).fetchone()
+
+        if occupied is not None:
+            raise ArchiveJournalConflict(
+                "Archive destination location already exists"
+            )
 
         reservation = connection.execute(
             """

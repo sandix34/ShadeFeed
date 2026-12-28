@@ -792,3 +792,27 @@ Archive location registration and operational orchestration
 remain to be implemented.
 
 No original recording was deleted.
+
+## Explicit archive source location selection
+
+Archive planning now supports an explicit source location ID.
+
+New operations require explicit selection when a recording
+has multiple active physical locations.
+
+Existing operations reuse their persisted source location
+when no explicit selection is supplied.
+
+Planning rejects inactive sources, locations belonging to
+another recording, same-volume archival operations, occupied
+destination paths and an existing active copy on the
+destination volume.
+
+### Validation — 2026-12-28
+
+- Source location selection unit tests: 15 passed.
+- Full regression suite: 1000 passed.
+
+Multiple active locations were simulated in isolated
+test catalogs. The operational catalog schema remains
+at version 3 pending transactional migration.
