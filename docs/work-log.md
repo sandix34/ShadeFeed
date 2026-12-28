@@ -22,8 +22,9 @@ Track operator work sessions separately from technical decisions and unattended 
 | 2026-12-28 | 17:42:51 | 18:26:07 | 43 min 16 s (elapsed technical checkpoint) | Archive reconciliation and transactional recovery |
 | 2026-12-28 | 18:26:07 | 19:02:07 | 36 min (elapsed technical checkpoint) | Multi-volume catalog, archive location registration and candidate eligibility |
 | 2026-12-28 | 19:02:07 | 19:32:41 | 30 min 34 s (elapsed technical checkpoint) | Ingestion source identity and persistent configuration |
+| 2026-12-28 | 19:32:41 | 19:43:39 | 10 min 58 s (elapsed technical checkpoint) | Operational ingestion readiness |
 
-**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = 12 h 59 min 01 s through 23 December; plus 54 min 18 s on 27 December = 13 h 53 min 19 s through 27 December; plus 34 min on 28 December = 14 h 27 min 19 s through the first 28 December session; plus at least 30 min 37 s in the second session = 14 h 57 min 56 s through the second session; plus 53 min 21 s in the third session = 15 h 51 min 17 s through the third session; plus 43 min 16 s in the fourth session = 16 h 34 min 33 s through the fourth session; plus 36 min in the fifth session = 17 h 10 min 33 s; plus 30 min 34 s in the sixth session = **17 h 41 min 07 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
+**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = 12 h 59 min 01 s through 23 December; plus 54 min 18 s on 27 December = 13 h 53 min 19 s through 27 December; plus 34 min on 28 December = 14 h 27 min 19 s through the first 28 December session; plus at least 30 min 37 s in the second session = 14 h 57 min 56 s through the second session; plus 53 min 21 s in the third session = 15 h 51 min 17 s through the third session; plus 43 min 16 s in the fourth session = 16 h 34 min 33 s through the fourth session; plus 36 min in the fifth session = 17 h 10 min 33 s; plus 30 min 34 s in the sixth session = 17 h 41 min 07 s through the sixth session; plus 10 min 58 s in the seventh session = **17 h 52 min 05 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
 
 Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured. On 20 December, retrieved conversation timestamps bound the first block at 13:15:08–15:28:38 CET and the second block from 15:39:17 CET to at least 17:21:20 CET (last retrieved assistant message before the operator confirmed the final pushes and ended the session). The explicit 10 min 39 s break is excluded; other idle intervals were not measured. The final confirmation time was not available precisely, so the second block and cumulative total are lower-bound conversation reconstructions, not stopwatch measurements. The earlier approximately 15:29 estimate is superseded by the retrieved pause timestamp.
 
@@ -289,3 +290,18 @@ migration and registration of verified archive locations.
 **Next:** Verify operational ingestion log readiness,
 integrate archive components into an orchestrator and
 prepare physical SSD acceptance.
+
+
+## 2026-12-28 — Operational ingestion readiness
+
+- Recorded timestamps: 19:32:41–19:43:39 CET.
+- Elapsed technical interval: 10 min 58 s.
+- Implemented read-only operational ingestion readiness.
+- Added 30 unit tests; 1163 total tests passed on Noctua.
+- 100 real readiness assessments returned READY.
+- Mean assessment duration: 0.701 milliseconds.
+- Database writes: 0.
+- Original recordings preserved.
+
+**Next:** Storage V1 archival orchestration.
+Physical SSD acceptance and endurance testing remain pending.
