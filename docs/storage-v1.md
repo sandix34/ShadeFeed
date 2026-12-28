@@ -856,3 +856,54 @@ No operational database was migrated.
 
 Automatic registration of verified archive locations
 remains to be implemented.
+
+## Transactional archive location registration
+
+Verified archive publications can be registered as active
+physical locations of an existing recording.
+
+Registration requires confirmed publication, verified
+destination volume identity, matching physical evidence
+and unchanged persistent journal records.
+
+Identical retries return the existing location ID.
+Conflicting or historical locations are rejected.
+
+### Bench validation — 2026-12-28
+
+- Archive location registration unit tests: 29 passed.
+- Full regression suite: 1049 passed.
+- Real recording with a matching ingestion qualification.
+- Ingestion database accessed in read-only mode.
+- Archive publication verified.
+- Archive location registration duration: 0.350 seconds.
+- Initial registration: CREATED.
+- Registration after database reopening: UNCHANGED.
+- Source location ID: 1.
+- Archive location ID: 2.
+- Recordings: 1.
+- Contents: 1.
+- Active locations: 2.
+- Qualification links: 1.
+- Archive operations: 1.
+- Archive events: 3.
+- Original recording and qualification identities unchanged.
+- Original location and archive journal unchanged.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+- Independent archive SHA-256 verification: passed.
+- Original video unchanged.
+- Actual volume protection unchanged.
+- Total integration duration: 2.733 seconds.
+- Command wall-clock duration: 2.937 seconds.
+
+Concurrent registration was validated with two threads
+using independent SQLite connections.
+
+The integration test used a real qualified recording and an
+isolated temporary destination with simulated volume verification.
+
+Operational eligibility enforcement, orchestration, temporary
+name reconciliation and physical SSD acceptance remain pending.
+
+No original recording was deleted.
