@@ -135,3 +135,12 @@ mountinfo parsing, escaped paths, access modes, malformed
 records, exact mount lookup and ambiguous mounts.
 
 Full regression suite: 639 tests passed on Noctua.
+
+### Block device identification tests
+
+`test_block_device.py` contains 21 unit tests covering
+partition topology, parent disk identity, filesystem UUID
+resolution, missing devices, invalid symbolic links and
+identity changes during inspection.
+
+Full regression suite: 660 tests passed on Noctua.

@@ -341,3 +341,28 @@ as an independently mounted volume.
 
 SSD filesystem UUID verification and protected write operations
 remain to be implemented.
+
+## Filesystem UUID and block device identification
+
+The block device component resolves filesystem UUIDs through
+/dev/disk/by-uuid and reads Linux sysfs topology to identify
+both a partition and its parent block device.
+
+This allows the storage guard to distinguish separate
+partitions belonging to the same system disk.
+
+### Bench validation — 2026-12-28
+
+- Block device unit tests: 21 passed.
+- Full regression suite: 660 passed.
+- System partition: device 179:2.
+- Boot partition: device 179:1.
+- Shared parent disk: device 179:0.
+- Missing UUID detection: verified.
+- 100 UUID inspections: 0.023194 seconds.
+- Mean inspection duration: approximately 0.232 milliseconds.
+
+Direct Linux block devices and partitions are supported.
+Stacked block devices and RAID topology are not qualified.
+
+Physical SSD validation remains pending.
