@@ -1035,3 +1035,46 @@ Physical power-loss tolerance has not been validated.
 A failed publication synchronization must be investigated
 before retrying enrollment. Existing bindings are never
 automatically overwritten.
+
+## Operational ingestion readiness assessment
+
+Storage V1 compares physical ingestion logs with persistent
+source registrations, byte checkpoints and historical anchors.
+
+The assessment verifies exact log discovery, physical file
+identity, complete log consumption and transfer cursor
+synchronization.
+
+Physical log descriptors remain open during assessment.
+Changes in log identity, log content metadata, log discovery
+or SQLite data version prevent a READY result.
+
+Active transfers are reported separately from log readiness.
+
+### Bench validation — 2026-12-28
+
+- Ingestion readiness unit tests: 30 passed.
+- Full regression suite: 1163 passed.
+- Initial operational log audit: READY.
+- Latest event and transfer cursor: 4937.
+- Missing physical log: rejected.
+- Unsupported log archive: rejected.
+- Repeated readiness assessments: 100.
+- READY results: 100.
+- Total assessment duration: 0.070 seconds.
+- Mean assessment duration: 0.701 milliseconds.
+- Database writes: 0.
+- Open read transaction after assessment: False.
+- Ingestion source identity: verified.
+- Total integration duration: 0.094 seconds.
+- Command wall-clock duration: 0.241 seconds.
+
+The assessment uses read-only access to the operational
+ingestion database and physical log files.
+
+Readiness establishes an observed point-in-time condition.
+It does not independently authorize archival or guarantee
+that new transfers cannot start immediately afterward.
+
+Individual recording eligibility, source stability and
+operational orchestration remain necessary.

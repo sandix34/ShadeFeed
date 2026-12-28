@@ -92,11 +92,12 @@ Tests use synthetic or temporary inputs; no real camera data or credentials requ
 | test_archive_eligibility.py | 28 |
 | test_ingestion_source_identity.py | 24 |
 | test_ingestion_source_config.py | 32 |
-| Storage V1 subtotal | 691 |
+| test_ingestion_readiness.py | 30 |
+| Storage V1 subtotal | 721 |
 | Ingestion V1 baseline | 442 |
-| **Total** | **1133** |
+| **Total** | **1163** |
 
-Operator confirmed all 1133 tests passed on Noctua.
+Operator confirmed all 1163 tests passed on Noctua.
 Real-stock inventory and SHA-256 measurements are documented
 in [Storage V1](../docs/storage-v1.md).
 
@@ -335,3 +336,14 @@ write and synchronization failures, concurrent writers,
 configuration changes and descriptor cleanup.
 
 Full regression suite: 1133 tests passed on Noctua.
+
+
+### Operational ingestion readiness tests
+
+test_ingestion_readiness.py contains 30 unit tests
+covering physical log discovery, persistent checkpoints,
+historical anchors, rotation, incomplete log lines,
+transfer correlation backlog, concurrent log and database
+changes, read-only access and descriptor cleanup.
+
+Full regression suite: 1163 tests passed on Noctua.
