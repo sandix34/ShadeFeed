@@ -748,3 +748,47 @@ power-loss tolerance.
 
 Transactional recovery execution, physical SSD acceptance
 and unexpected termination testing remain pending.
+
+## Transactional recovery of archive journal events
+
+The archive recovery component reconstructs missing STAGED
+and PUBLISHED events using verified physical archive evidence.
+
+Recovery requires original source verification, destination
+volume binding, file and directory synchronization, and
+an unchanged journal record inside a write transaction.
+
+Failed recovery transactions are rolled back.
+Repeated successful recovery attempts do not create
+duplicate journal events.
+
+### Bench validation — 2026-12-28
+
+- Archive recovery unit tests: 28 passed.
+- Full regression suite: 985 passed.
+- Simulated synchronization failure: rejected.
+- Transaction rollback: verified.
+- STAGED event recovery: 0.528 seconds.
+- PUBLISHED event recovery: 0.856 seconds.
+- Both recovery retries: idempotent.
+- Persistent journal events: exactly 3.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+- Original catalog locations unchanged.
+- Independent archive SHA-256 verification: passed.
+- Original recording and archive files preserved.
+- Actual volume protection unchanged.
+- Total integration duration: 4.031 seconds.
+- Command wall-clock duration: 4.204 seconds.
+
+The validation used a real recording, a temporary catalog
+and an isolated destination with simulated volume verification.
+
+Interruption windows and synchronization failures were
+simulated. Actual process termination, physical power loss
+and physical SSD acceptance remain pending.
+
+Archive location registration and operational orchestration
+remain to be implemented.
+
+No original recording was deleted.
