@@ -584,3 +584,44 @@ interruption reconciliation and physical SSD acceptance
 remain pending.
 
 No original recording was deleted.
+
+## Read-only physical archive evidence
+
+The archive evidence inspector examines the expected temporary
+and final filenames using a protected volume descriptor.
+
+It distinguishes missing, verified, truncated or oversized,
+hash-mismatched, unsafe, changed and unavailable files.
+
+File identity checks include device, inode, size, timestamps,
+mount ID, SHA-256 and hard-link count.
+
+A valid publication pair requires verified content, matching
+physical snapshots and exactly two hard links.
+
+### Bench validation — 2026-12-28
+
+- Archive evidence unit tests: 32 passed.
+- Full regression suite: 873 passed.
+- Six physical evidence scenarios validated:
+  - Both archive files missing.
+  - Verified temporary copy.
+  - Verified publication with a shared inode.
+  - Interrupted temporary copy.
+  - Same-size corrupted content.
+  - Independent copies with identical content.
+- Interrupted copy inspection: 0.002 seconds.
+- Corrupted content inspection: 0.086 seconds.
+- Independent identical copies inspection: 0.167 seconds.
+- Total integration duration: 2.499 seconds.
+- Command wall-clock duration: 2.649 seconds.
+- Original snapshot and SHA-256 unchanged.
+- Inspected archive file snapshots unchanged.
+- Actual volume protection unchanged.
+
+All destination scenarios used isolated temporary directories
+on the microSD with simulated volume verification.
+
+Inspection is read-only and provides point-in-time evidence.
+Automatic reconciliation decisions, operational volume binding,
+unexpected interruption testing and SSD validation remain pending.

@@ -217,3 +217,12 @@ retries, review suspension, transaction rollback, history
 preservation and database reopening.
 
 Full regression suite: 841 tests passed on Noctua.
+
+### Physical archive evidence tests
+
+test_archive_evidence.py contains 32 unit tests covering
+missing files, verified content, hard-link identity,
+size and hash mismatches, unsafe file types, file changes,
+read failures, volume removal and descriptor cleanup.
+
+Full regression suite: 873 tests passed on Noctua.
