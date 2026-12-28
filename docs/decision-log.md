@@ -287,3 +287,27 @@ with zero duplicate registrations.
 mount protection, archival recovery, remote download verification,
 retention enforcement and power-loss validation.
 
+
+
+## 2026-12-28 — Persistent qualification linkage
+
+**Status:** Implemented and bench-validated using temporary catalogs.
+
+**Decision:** Read ingestion qualification evidence without writing
+to the ingestion database. Associate qualification observations
+with matching recording locations and preserve qualification history.
+
+**Schema:** Catalog version 2 introduces recording_qualifications
+and transactional migration from version 1.
+
+**Evidence:** 592 automated tests passed on Noctua. Two-pass
+validation preserved all 169 recording and qualification links
+without duplicates.
+
+**Open:** Operational ingestion source identity, live-file eligibility,
+physical volume verification and SSD integration.
+
+**Documentation deliverables:** Maintain database architecture,
+entity-relationship diagrams, data dictionary and recording lifecycle
+documentation as the storage architecture evolves.
+

@@ -15,10 +15,10 @@ Track operator work sessions separately from technical decisions and unattended 
 | 2026-12-20 | 15:39:17 | 17:21:20 (last retrieved timestamp) | at least 1 h 42 min 03 s (reconstructed) | Transfer correlation, persistent state, expiry, integrated runner, file path resolver |
 | 2026-12-22 | 16:08:50 | 18:51:36 | 2 h 42 min 46 s (elapsed) | Media qualification engine, persistent retry/review limits and offline recovery |
 | 2026-12-23 | 12:48:59 | 14:47:55 | 1 h 58 min 56 s (elapsed technical checkpoint) | Concurrent ingestion, live FTP, systemd recovery, offline recovery and active-decode interruption |
-
 | 2026-12-27 | 16:53:01 | 17:47:19 | 54 min 18 s (elapsed technical checkpoint) | Storage inventory, SHA-256, persistent catalog and registration |
+| 2026-12-28 | 15:35:20 | 16:09:20 | 34 min (elapsed technical checkpoint) | Qualification reader, catalog migration and linkage |
 
-**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = 12 h 59 min 01 s through 23 December; plus 54 min 18 s on 27 December = **13 h 53 min 19 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
+**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = 12 h 59 min 01 s through 23 December; plus 54 min 18 s on 27 December = 13 h 53 min 19 s through 27 December; plus 34 min on 28 December = **14 h 27 min 19 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
 
 Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured. On 20 December, retrieved conversation timestamps bound the first block at 13:15:08–15:28:38 CET and the second block from 15:39:17 CET to at least 17:21:20 CET (last retrieved assistant message before the operator confirmed the final pushes and ended the session). The explicit 10 min 39 s break is excluded; other idle intervals were not measured. The final confirmation time was not available precisely, so the second block and cumulative total are lower-bound conversation reconstructions, not stopwatch measurements. The earlier approximately 15:29 estimate is superseded by the retrieved pause timestamp.
 
@@ -167,4 +167,29 @@ Operator terminal timestamp confirms the session boundary at 18:51:36 CET. Exten
 **Next:** Integrate ingestion qualification evidence with storage,
 verify physical storage volumes, implement disk monitoring and
 design recoverable archival operations. No automated deletion.
+
+
+
+## 2026-12-28 — Ingestion and storage catalog linkage
+
+- Confirmed terminal timestamps: 15:35:20–16:09:20 CET.
+- Elapsed technical session: 34 minutes, including test waits.
+- Ingestion service active; isolated storage worktree retained.
+- Implemented read-only qualification reader and conservative
+  storage assessment.
+- Migrated the catalog schema from version 1 to version 2.
+- Implemented transactional qualification linkage.
+- Added 69 unit tests; operator confirmed 592 total tests passed
+  on Noctua.
+- Validated 169 recordings and 169 qualification links.
+- Assessment: 166 QUALIFIED and 3 UNCERTAIN.
+- Two complete integration passes in 200.392 seconds.
+- No duplicate registrations or qualification links.
+- SQLite integrity OK; zero foreign key violations.
+- Original file snapshots and persistent identifiers unchanged.
+- Development commits pushed through ea197bb.
+
+**Next:** Physical volume identification, disk capacity monitoring,
+SSD mount protection and operational source identity management.
+No automatic archival or deletion enabled.
 

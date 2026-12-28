@@ -22,7 +22,7 @@ markmap:
 - Improve
 - Deploy only after validation
 
-## 2. Current status — 27 December 2026 (feature/storage-v1)
+## 2. Current status — 28 December 2026 (feature/storage-v1)
 
 ### Completed
 - Raspberry Pi 5 purchased and initialized
@@ -66,7 +66,10 @@ markmap:
 - Verified SHA-256 content identity
 - Separate persistent SQLite recording catalog
 - Transactional and idempotent recording registration
-- 523 automated tests passed on Noctua
+- Read-only ingestion qualification assessment
+- Catalog schema version 2 migration
+- Persistent qualification linkage: 169 recordings, 169 links
+- 592 automated tests passed on Noctua
 - SSD and operational storage integration pending
 - [Storage V1 evidence](docs/storage-v1.md)
 

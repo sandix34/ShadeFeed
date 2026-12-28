@@ -60,7 +60,7 @@ Never use real secrets or wildlife coordinates in fixtures.
 
 Tests use synthetic or temporary inputs; no real camera data or credentials required. Linux-only subprocess SIGKILL and running-CLI rotation tests use private temporary directories and are skipped on unsupported platforms. Coverage includes complete/partial lines, byte offsets, UTF-8 and size bounds, idempotent and persistent replay, truncation and anchor mismatch, source identity and late writes, error isolation, idle SQL updates, periodic execution, CLI parameters, and transactional crash rollback. Additional coverage includes conservative correlation and retry/ambiguity handling, persistent transfer cursor, injected rollback and disk reopen, monotonic observation/reset and late outcomes, backlog/source eligibility, CLI opt-in and live synthetic expiry followed by late success, logical path validation and MP4 candidate filter. New coverage: read-only file identity, byte agreement, bounded metadata/decode wrappers, native timing options, decision policy, qualification result persistence, contextual cache invalidation, monotonic stability, evidence resolution and bounded engine integration with simulated external media results. Additional extension coverage: persistent retry limits, monotonic cooldown/restart, unchanged REVIEW holds, explicit offline recovery, separate cache, unchanged FTP evidence and mode isolation with bounded decoding. Operator reported 442 passing tests on Noctua; independent reviewer rerun against copied repository Python sources on Linux/Python 3.12.16 also passed all 442 in 5.884 s. Manual real-log bench measurements are separate: [ingestion V1 evidence](../docs/ingestion-v1.md). New coordination coverage includes bounded log readiness, qualification gating, worker lifecycle/report delivery, concurrent coordinator and CLI. Real live acquisition and service boot/recovery are separately documented manual bench observations; no physical power-cut, field endurance or full decode of every stock video implied.
 
-## Storage V1 test inventory — 27 December 2026
+## Storage V1 test inventory — 28 December 2026
 
 | Test module | Test methods |
 | --- | ---: |
@@ -68,11 +68,14 @@ Tests use synthetic or temporary inputs; no real camera data or credentials requ
 | test_content_identity.py | 17 |
 | test_catalog_store.py | 23 |
 | test_catalog_registration.py | 26 |
-| Storage V1 subtotal | 81 |
+| test_qualification_reader.py | 26 |
+| test_catalog_migration.py | 17 |
+| test_qualification_link_store.py | 26 |
+| Storage V1 subtotal | 150 |
 | Ingestion V1 baseline | 442 |
-| **Total** | **523** |
+| **Total** | **592** |
 
-Operator confirmed all 523 tests passed on Noctua.
+Operator confirmed all 592 tests passed on Noctua.
 Real-stock inventory and SHA-256 measurements are documented
 in [Storage V1](../docs/storage-v1.md).
 
