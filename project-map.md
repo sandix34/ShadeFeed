@@ -69,7 +69,10 @@ markmap:
 - Read-only ingestion qualification assessment
 - Catalog schema version 2 migration
 - Persistent qualification linkage: 169 recordings, 169 links
-- 592 automated tests passed on Noctua
+- Configurable filesystem capacity monitoring
+- Linux mount point and UUID identification
+- System disk rejection and volume guard
+- 688 automated tests passed on Noctua
 - SSD and operational storage integration pending
 - [Storage V1 evidence](docs/storage-v1.md)
 

@@ -311,3 +311,24 @@ physical volume verification and SSD integration.
 entity-relationship diagrams, data dictionary and recording lifecycle
 documentation as the storage architecture evolves.
 
+
+
+## 2026-12-28 — Conservative storage volume guard
+
+**Status:** Implemented and bench-validated for rejection scenarios.
+
+**Decision:** Require an exact mount point, matching filesystem
+UUID and block device, and a parent disk different from the system
+disk. Recheck volume identity after capacity inspection.
+
+**Capacity policy:** Configurable warning threshold of 15 percent
+and critical threshold of 5 percent available capacity. These
+thresholds do not trigger deletion.
+
+**Evidence:** 688 tests passed. Six real rejection scenarios passed
+on Noctua, including an alternate partition of the system disk.
+
+**Open:** Valid SSD acceptance, protected descriptor-based writes,
+disconnect recovery, physical power failure and archival validation.
+Point-in-time verification alone does not ensure safe later writes.
+
