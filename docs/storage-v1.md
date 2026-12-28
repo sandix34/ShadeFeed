@@ -707,3 +707,44 @@ simulated volume verification. Actual SSD acceptance and
 automatic recovery execution remain pending.
 
 Assessment results represent point-in-time observations.
+
+## Archive recovery durability verification
+
+Recovered archive evidence is revalidated against the
+previous volume-bound assessment.
+
+The recovered file descriptor is verified, its content is
+hashed again, and both file and directory are synchronized.
+
+Physical evidence and volume identity are checked again
+after synchronization.
+
+Synchronization failures or changed evidence prevent
+the production of a durability proof.
+
+### Bench validation — 2026-12-28
+
+- Archive durability unit tests: 25 passed.
+- Full regression suite: 957 passed.
+- Real recording size: approximately 100.22 MB.
+- Recovered staging synchronization: 0.250 seconds.
+- Recovered publication synchronization: 0.419 seconds.
+- Simulated directory synchronization failure: rejected.
+- Catalog writes during verification: 0.
+- Archive files preserved.
+- Independent archive SHA-256 verification: passed.
+- Original recording unchanged.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+- Actual volume protection unchanged.
+- Total integration duration: 3.206 seconds.
+- Command wall-clock duration: 3.391 seconds.
+
+The destination used isolated temporary directories and
+simulated volume verification.
+
+Successful fsync calls do not establish physical SSD
+power-loss tolerance.
+
+Transactional recovery execution, physical SSD acceptance
+and unexpected termination testing remain pending.
