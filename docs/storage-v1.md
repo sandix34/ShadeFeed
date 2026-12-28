@@ -500,3 +500,40 @@ Actual SSD deployment, persistent archival operation
 tracking and interruption reconciliation remain pending.
 
 No original recording was deleted.
+
+## Catalog schema version 3 — archival journal
+
+The catalog schema now includes two archival journal tables:
+
+- archive_operations: persistent operation intentions and
+  expected source content identities.
+- archive_events: append-only operation history and
+  verified physical file snapshots.
+
+The schema reserves destination filenames and prevents
+duplicate operations for the same source location and
+destination volume.
+
+Supported journal states are PLANNED, STAGED, PUBLISHED
+and REVIEW.
+
+Transactional migration is supported from catalog schema
+versions 1 and 2.
+
+### Bench validation — 2026-12-28
+
+- Archive schema unit tests: 25 passed.
+- Full regression suite: 790 passed.
+- Historical version 2 implementation: commit e38a84d.
+- Version 2 database size: 69,632 bytes.
+- Version 3 database size: 102,400 bytes.
+- Migration duration: 0.025250 seconds.
+- Existing records and qualification links preserved.
+- Archive operation and event tables created empty.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+
+Migration rollback tested with simulated failures.
+
+Archive state transition enforcement, operation orchestration
+and interruption reconciliation remain to be implemented.

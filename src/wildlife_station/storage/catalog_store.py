@@ -4,7 +4,7 @@ import sqlite3
 
 
 CATALOG_APPLICATION_ID = 0x53465354
-CATALOG_SCHEMA_VERSION = 2
+CATALOG_SCHEMA_VERSION = 3
 
 SCHEMA_V1_OBJECTS = {
     "storage_volumes",
@@ -16,9 +16,16 @@ SCHEMA_V1_OBJECTS = {
 }
 
 
-SCHEMA_OBJECTS = SCHEMA_V1_OBJECTS | {
+SCHEMA_V2_OBJECTS = SCHEMA_V1_OBJECTS | {
     "recording_qualifications",
     "idx_recording_qualifications_location",
+}
+
+
+SCHEMA_OBJECTS = SCHEMA_V2_OBJECTS | {
+    "archive_operations",
+    "archive_events",
+    "idx_archive_events_operation",
 }
 
 
@@ -156,6 +163,154 @@ def _create_qualification_schema(connection):
     """)
 
 
+def _create_archive_schema(connection):
+    """Create the version 3 archival operation journal."""
+
+    connection.execute("""
+        CREATE TABLE archive_operations (
+            operation_id TEXT PRIMARY KEY NOT NULL,
+
+            source_location_id INTEGER NOT NULL,
+            destination_volume_id TEXT NOT NULL,
+            destination_filename TEXT NOT NULL,
+
+            expected_sha256 TEXT NOT NULL,
+            expected_size_bytes INTEGER NOT NULL,
+
+            created_at TEXT NOT NULL DEFAULT (
+                strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            ),
+
+            FOREIGN KEY (source_location_id)
+                REFERENCES recording_locations(location_id)
+                ON DELETE RESTRICT,
+
+            FOREIGN KEY (destination_volume_id)
+                REFERENCES storage_volumes(volume_id)
+                ON DELETE RESTRICT,
+
+            FOREIGN KEY (expected_sha256)
+                REFERENCES contents(sha256)
+                ON DELETE RESTRICT,
+
+            UNIQUE (
+                destination_volume_id,
+                destination_filename
+            ),
+
+            UNIQUE (
+                source_location_id,
+                destination_volume_id
+            ),
+
+            CHECK (length(operation_id) = 36),
+            CHECK (length(replace(operation_id, '-', '')) = 32),
+
+            CHECK (
+                operation_id NOT GLOB '*[^0-9a-f-]*'
+            ),
+
+            CHECK (substr(operation_id, 9, 1) = '-'),
+            CHECK (substr(operation_id, 14, 1) = '-'),
+            CHECK (substr(operation_id, 19, 1) = '-'),
+            CHECK (substr(operation_id, 24, 1) = '-'),
+
+            CHECK (length(destination_filename) > 4),
+            CHECK (substr(destination_filename, 1, 1) != '.'),
+            CHECK (instr(destination_filename, '/') = 0),
+            CHECK (instr(destination_filename, char(92)) = 0),
+            CHECK (instr(destination_filename, char(0)) = 0),
+            CHECK (
+                lower(substr(destination_filename, -4)) = '.mp4'
+            ),
+
+            CHECK (
+                typeof(expected_size_bytes) = 'integer'
+                AND expected_size_bytes > 0
+            )
+        )
+    """)
+
+    connection.execute("""
+        CREATE TABLE archive_events (
+            event_id INTEGER PRIMARY KEY,
+
+            operation_id TEXT NOT NULL,
+            state TEXT NOT NULL,
+            reason TEXT NOT NULL,
+
+            verified_sha256 TEXT,
+
+            device INTEGER,
+            inode INTEGER,
+            size_bytes INTEGER,
+            mtime_ns INTEGER,
+            ctime_ns INTEGER,
+
+            created_at TEXT NOT NULL DEFAULT (
+                strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            ),
+
+            FOREIGN KEY (operation_id)
+                REFERENCES archive_operations(operation_id)
+                ON DELETE RESTRICT,
+
+            FOREIGN KEY (verified_sha256)
+                REFERENCES contents(sha256)
+                ON DELETE RESTRICT,
+
+            CHECK (
+                state IN (
+                    'PLANNED',
+                    'STAGED',
+                    'PUBLISHED',
+                    'REVIEW'
+                )
+            ),
+
+            CHECK (length(trim(reason)) > 0),
+
+            CHECK (
+                (
+                    verified_sha256 IS NULL
+                    AND device IS NULL
+                    AND inode IS NULL
+                    AND size_bytes IS NULL
+                    AND mtime_ns IS NULL
+                    AND ctime_ns IS NULL
+                )
+                OR
+                (
+                    verified_sha256 IS NOT NULL
+                    AND typeof(device) = 'integer'
+                    AND device >= 0
+                    AND typeof(inode) = 'integer'
+                    AND inode > 0
+                    AND typeof(size_bytes) = 'integer'
+                    AND size_bytes > 0
+                    AND typeof(mtime_ns) = 'integer'
+                    AND typeof(ctime_ns) = 'integer'
+                )
+            ),
+
+            CHECK (
+                state != 'PLANNED'
+                OR verified_sha256 IS NULL
+            ),
+
+            CHECK (
+                state NOT IN ('STAGED', 'PUBLISHED')
+                OR verified_sha256 IS NOT NULL
+            )
+        )
+    """)
+
+    connection.execute("""
+        CREATE INDEX idx_archive_events_operation
+        ON archive_events (operation_id, event_id)
+    """)
+
+
 def initialize_catalog(connection):
     """Initialize a new catalog or verify an existing schema."""
 
@@ -196,12 +351,28 @@ def initialize_catalog(connection):
                     )
 
                 _create_qualification_schema(connection)
+                _create_archive_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
                 )
 
                 return
+
+            if version == 2:
+                if objects != SCHEMA_V2_OBJECTS:
+                    raise ValueError(
+                        "Incomplete or unexpected version 2 schema"
+                    )
+
+                _create_archive_schema(connection)
+
+                connection.execute(
+                    f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
+                )
+
+                return
+
             if version != CATALOG_SCHEMA_VERSION:
                 raise ValueError("Unsupported catalog schema version")
 
@@ -325,6 +496,7 @@ def initialize_catalog(connection):
         """)
 
         _create_qualification_schema(connection)
+        _create_archive_schema(connection)
 
         connection.execute(
             f"PRAGMA application_id = {CATALOG_APPLICATION_ID}"

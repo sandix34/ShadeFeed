@@ -183,3 +183,14 @@ collisions, content verification, synchronization failures,
 volume removal and descriptor cleanup.
 
 Full regression suite: 765 tests passed on Noctua.
+
+### Archive schema tests
+
+`test_archive_schema.py` contains 25 unit tests covering
+version 3 migration, rollback, destination reservation,
+referential integrity and archival event constraints.
+
+Existing migration tests were adapted to the current
+catalog schema version while retaining version 1 coverage.
+
+Full regression suite: 790 tests passed on Noctua.

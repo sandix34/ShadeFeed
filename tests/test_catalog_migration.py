@@ -1,4 +1,4 @@
-"""Tests for catalog schema version 2 and transactional migration."""
+"""Tests for catalog migration and qualification linkage."""
 
 import sqlite3
 import tempfile
@@ -21,6 +21,8 @@ def make_version_one(db):
     """Prepare a synthetic version 1 schema for migration tests."""
 
     initialize_catalog(db)
+    db.execute("DROP TABLE archive_events")
+    db.execute("DROP TABLE archive_operations")
     db.execute("DROP TABLE recording_qualifications")
     db.execute("PRAGMA user_version = 1")
     db.commit()
@@ -158,12 +160,12 @@ class CatalogMigrationTests(unittest.TestCase):
             values,
         )
 
-    def test_new_catalog_uses_version_two(self):
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 2)
+    def test_new_catalog_uses_current_version(self):
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 3)
         self.assertEqual(schema_objects(self.db), SCHEMA_OBJECTS)
         self.assertEqual(
             self.db.execute("PRAGMA user_version").fetchone()[0],
-            2,
+            3,
         )
 
     def test_migration_preserves_existing_records(self):
@@ -223,7 +225,7 @@ class CatalogMigrationTests(unittest.TestCase):
 
                 self.assertEqual(
                     db.execute("PRAGMA user_version").fetchone()[0],
-                    2,
+                    3,
                 )
                 self.assertEqual(
                     db.execute("PRAGMA integrity_check").fetchone()[0],
