@@ -988,3 +988,50 @@ readiness verification remain pending.
 Source binding detects common accidental database replacement
 and historical anchor inconsistencies. It does not provide
 cryptographic authentication of the complete database.
+
+## Persistent ingestion source configuration
+
+The ingestion source binding can be stored in a private,
+versioned JSON configuration file independent of both
+SQLite databases.
+
+The configuration requires a private directory with mode
+0700 and a regular file with mode 0600, owned by the
+current application user.
+
+Publication uses an exclusive temporary file, file
+synchronization, non-overwriting hard-link publication
+and directory synchronization.
+
+Existing configurations cannot be silently replaced.
+Unsafe permissions, symbolic links, multiple hard links,
+invalid schemas and concurrent file changes are rejected.
+
+### Bench validation — 2026-12-28
+
+- Source configuration unit tests: 32 passed.
+- Full regression suite: 1133 passed.
+- Independent Python processes: 2.
+- Source enrollment and persistence: 0.008 seconds.
+- Configuration reopening and verification: 0.007 seconds.
+- Original source identity preserved.
+- Qualification records accessible: 169.
+- Identity replacement: rejected.
+- Database writes: 0.
+- Configuration permissions: 0600.
+- Configuration directory permissions: 0700.
+- Configuration size: 326 bytes.
+- Configuration content and identity unchanged.
+- Temporary files remaining: 0.
+- Total integration duration: 0.203 seconds.
+- Command wall-clock duration: 0.269 seconds.
+
+The validation used a temporary binding and the operational
+ingestion database in read-only mode.
+
+Operational configuration installation remains pending.
+Physical power-loss tolerance has not been validated.
+
+A failed publication synchronization must be investigated
+before retrying enrollment. Existing bindings are never
+automatically overwritten.

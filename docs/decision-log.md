@@ -332,3 +332,27 @@ on Noctua, including an alternate partition of the system disk.
 disconnect recovery, physical power failure and archival validation.
 Point-in-time verification alone does not ensure safe later writes.
 
+
+## 2026-12-28 — Persistent ingestion source binding
+
+**Status:** Implemented and bench-validated using a temporary
+configuration and the operational ingestion database.
+
+**Decision:** Persist ingestion source identity in a private,
+versioned JSON file independent of both SQLite databases.
+
+**Rationale:** Preserve source identity across application
+restarts and prevent silent re-enrollment of a replaced
+ingestion database.
+
+**Safety:** Require private permissions, exclusive publication,
+file and directory synchronization, strict format validation
+and read-only ingestion access. Never overwrite an existing
+binding automatically.
+
+**Evidence:** 1133 automated tests passed on Noctua.
+Independent enrollment and verification processes preserved
+the source identity and all 169 accessible qualifications.
+
+**Open:** Operational configuration installation, ingestion
+log readiness verification and archival orchestration.
