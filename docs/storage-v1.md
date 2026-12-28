@@ -669,3 +669,41 @@ using actual staging and publication results.
 Automated recovery execution, destination volume binding,
 durability checks and unexpected termination testing
 remain pending.
+
+## Volume-bound archive assessment
+
+Archive assessment binds the persistent destination volume
+identity to the verified physical volume before inspecting
+archive files.
+
+The journal record and destination UUID are checked again
+after physical evidence inspection.
+
+Changed journal evidence, changed destination identity and
+incorrect volumes invalidate the assessment.
+
+### Bench validation — 2026-12-28
+
+- Archive assessment unit tests: 24 passed.
+- Full regression suite: 932 passed.
+- Five volume-bound assessment scenarios passed.
+- Recorded staging assessment: 0.087 seconds.
+- Unrecorded publication assessment: 0.176 seconds.
+- Recorded publication assessment: 0.173 seconds.
+- Wrong destination UUID: rejected.
+- Physical inspection prevented for the wrong volume.
+- All assessments used SQLite read-only connections.
+- Catalog writes during assessment: 0.
+- SQLite integrity check: OK.
+- Foreign key violations: 0.
+- Original catalog locations unchanged.
+- Original recording unchanged.
+- Actual volume protection unchanged.
+- Total integration duration: 2.499 seconds.
+- Command wall-clock duration: 2.675 seconds.
+
+The destination used isolated temporary directories and
+simulated volume verification. Actual SSD acceptance and
+automatic recovery execution remain pending.
+
+Assessment results represent point-in-time observations.
