@@ -907,3 +907,41 @@ Operational eligibility enforcement, orchestration, temporary
 name reconciliation and physical SSD acceptance remain pending.
 
 No original recording was deleted.
+
+## Archive candidate eligibility
+
+Archive eligibility compares the latest qualification
+with current transfer correlation evidence.
+
+A candidate requires a matching physical file snapshot,
+positive qualification, successful transfer, matching
+byte count and consistent transfer event identifiers.
+
+Individual inspection repeats the qualification and
+transfer evidence checks before confirming a candidate.
+
+### Bench validation — 2026-12-28
+
+- Archive eligibility unit tests: 28 passed.
+- Full regression suite: 1077 passed.
+- Original recordings inspected: 169.
+- Archive candidates: 166.
+- Uncertain recordings: 3.
+- Candidate volume: 9031120960 bytes (8.411 GiB).
+- Initial read-only reference audit: 0.080 seconds.
+- Batch assessment duration: 0.030 seconds.
+- Individual assessment duration: 4.585 seconds.
+- Mean individual inspection: 27.130 milliseconds.
+- Assessment discrepancies: 0.
+- Transfer evidence unchanged.
+- Database writes: 0.
+- Original file snapshots unchanged.
+- Total integration duration: 4.644 seconds.
+- Command wall-clock duration: 4.767 seconds.
+
+Candidate status does not independently authorize archival.
+
+Operational ingestion source identity, actual log readiness
+and coordination with concurrent ingestion remain pending.
+
+Uncertain recordings remain protected.

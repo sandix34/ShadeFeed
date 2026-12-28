@@ -89,11 +89,12 @@ Tests use synthetic or temporary inputs; no real camera data or credentials requ
 | test_archive_source_selection.py | 15 |
 | test_multi_volume_schema.py | 20 |
 | test_archive_location_store.py | 29 |
-| Storage V1 subtotal | 607 |
+| test_archive_eligibility.py | 28 |
+| Storage V1 subtotal | 635 |
 | Ingestion V1 baseline | 442 |
-| **Total** | **1049** |
+| **Total** | **1077** |
 
-Operator confirmed all 1049 tests passed on Noctua.
+Operator confirmed all 1077 tests passed on Noctua.
 Real-stock inventory and SHA-256 measurements are documented
 in [Storage V1](../docs/storage-v1.md).
 
@@ -301,3 +302,12 @@ retries, destination conflicts, stale journal evidence,
 transaction rollback, persistence and concurrent registration.
 
 Full regression suite: 1049 tests passed on Noctua.
+
+### Archive eligibility tests
+
+test_archive_eligibility.py contains 28 unit tests covering
+current transfer evidence, qualification matching, stale
+observations, active transfers, invalid paths, unavailable
+sources and read-only candidate inspection.
+
+Full regression suite: 1077 tests passed on Noctua.
