@@ -159,3 +159,44 @@ Production ingestion data was not modified.
 
 Physical volume verification, ingestion qualification integration
 and archival eligibility enforcement remain pending.
+
+## Read-only ingestion qualification reader
+
+Storage reads the latest ingestion qualification for each recording
+using a read-only SQLite connection.
+
+The reader compares the complete physical file snapshot and
+interprets transfer evidence, received byte counts, qualification
+status and qualification version.
+
+Storage assessment states:
+
+- QUALIFIED
+- UNCERTAIN
+- PENDING
+- REVIEW
+- CONFLICT
+
+A successful media decode does not establish transfer success.
+A newer negative qualification is never replaced with an older
+positive qualification.
+
+### Bench validation — 2026-12-28
+
+- Reader unit tests: 26 passed.
+- Full regression suite: 549 passed.
+- Recordings examined: 169.
+- QUALIFIED: 166.
+- UNCERTAIN: 3.
+- PENDING: 0.
+- REVIEW: 0.
+- CONFLICT: 0.
+- Internal elapsed time: 0.031 seconds.
+- Total command wall-clock time: 0.176 seconds.
+- Original file inventory unchanged.
+
+The assessment reflects recorded qualification evidence.
+It does not establish archival eligibility or current live-transfer
+readiness.
+
+Persistent qualification linkage remains to be implemented.

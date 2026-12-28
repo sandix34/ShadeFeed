@@ -90,3 +90,11 @@ modify the operational ingestion database.
 `test_catalog_registration.py` contains 26 unit tests covering
 idempotent registration, conflict detection, transactional rollback,
 location history, persistence and concurrent registration.
+
+### Storage qualification reader tests
+
+`test_qualification_reader.py` contains 26 unit tests covering
+read-only database access, latest-record selection, physical
+identity matching and conservative qualification assessment.
+
+Full regression suite: 549 tests passed on Noctua on 2026-12-28.
