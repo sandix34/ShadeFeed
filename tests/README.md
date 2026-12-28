@@ -118,3 +118,12 @@ conflict detection, transaction rollback, historical locations
 and concurrent registration.
 
 Full regression suite: 592 tests passed on Noctua.
+
+### Filesystem capacity tests
+
+`test_disk_capacity.py` contains 25 unit tests covering
+capacity calculations, configurable threshold boundaries,
+read-only filesystems, unavailable directories, permission
+errors, directory identity changes and descriptor cleanup.
+
+Full regression suite: 617 tests passed on Noctua.

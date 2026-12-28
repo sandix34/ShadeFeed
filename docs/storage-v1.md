@@ -279,3 +279,41 @@ The storage catalog and source identifier were temporary.
 Physical volume verification, live-file eligibility checks and
 operational ingestion source identity management remain pending.
 No archival or deletion operation was performed.
+
+## Filesystem capacity monitoring
+
+The capacity monitoring component uses descriptor-based
+filesystem statistics to inspect available storage without
+writing to the volume.
+
+Capacity assessment uses unprivileged available space rather
+than total free blocks.
+
+Default configurable thresholds:
+
+- NORMAL: available capacity above 15 percent.
+- WARNING: above 5 and at or below 15 percent.
+- CRITICAL: at or below 5 percent.
+- READ_ONLY: read-only filesystem detected.
+- UNAVAILABLE: filesystem inspection failed.
+
+These thresholds do not trigger deletion or archival.
+
+### Bench validation — 2026-12-28
+
+- Capacity unit tests: 25 passed.
+- Full regression suite: 617 passed.
+- Current filesystem capacity: 234.154 GiB.
+- Used: 19.702 GiB.
+- Available: 204.906 GiB.
+- Reserved: 9.545 GiB.
+- Available capacity: 87.51 percent.
+- Actual state: NORMAL.
+- Simulated WARNING and CRITICAL thresholds: verified.
+- Missing directory detection: verified.
+- 100 capacity inspections: 0.002175 seconds.
+- Mean inspection duration: approximately 0.022 milliseconds.
+
+Simulated thresholds did not require filling the filesystem.
+Physical SSD identity verification and power consumption
+measurements remain pending.
