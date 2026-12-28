@@ -78,7 +78,13 @@ markmap:
 - Read-only physical evidence inspection
 - Conservative reconciliation and volume-bound assessment
 - Archive durability and transactional journal recovery
-- 985 automated tests passed on Noctua
+- Explicit archive source location selection
+- Catalog schema version 4 and multi-volume locations
+- Transactional archive location registration
+- Current transfer evidence and archive candidate eligibility
+- Ingestion database identity verification
+- Protected persistent ingestion source configuration
+- 1133 automated tests passed on Noctua
 - SSD and operational storage integration pending
 - [Storage V1 evidence](docs/storage-v1.md)
 
