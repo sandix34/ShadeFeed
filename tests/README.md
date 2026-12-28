@@ -144,3 +144,12 @@ resolution, missing devices, invalid symbolic links and
 identity changes during inspection.
 
 Full regression suite: 660 tests passed on Noctua.
+
+### Volume guard tests
+
+`test_volume_guard.py` contains 28 unit tests covering
+mount verification, UUID identity, system disk rejection,
+capacity states, read-only volumes and identity changes
+during inspection.
+
+Full regression suite: 688 tests passed on Noctua.

@@ -366,3 +366,34 @@ Direct Linux block devices and partitions are supported.
 Stacked block devices and RAID topology are not qualified.
 
 Physical SSD validation remains pending.
+
+## Storage volume guard
+
+The volume guard combines exact mount point inspection,
+filesystem UUID resolution, parent block device identification
+and filesystem capacity monitoring.
+
+It rejects volumes belonging to the operating system disk,
+including separate partitions on that disk.
+
+The mount and filesystem identity are checked again after
+capacity inspection to detect changes during verification.
+
+### Bench validation — 2026-12-28
+
+- Volume guard unit tests: 28 passed.
+- Full regression suite: 688 passed.
+- Missing SSD mount: correctly rejected.
+- Ordinary system disk directory: correctly rejected.
+- Boot partition with matching UUID: correctly rejected.
+- Incorrect UUID: correctly rejected.
+- Missing UUID: correctly rejected.
+- Incorrect filesystem type: correctly rejected.
+- All six real rejection scenarios passed on Noctua.
+- Total command wall-clock duration: 0.086 seconds.
+
+READY indicates successful point-in-time volume verification.
+It does not authorize an unprotected subsequent write operation.
+
+Descriptor-based archival writes, actual SSD validation,
+disconnect recovery and physical power-loss testing remain pending.
