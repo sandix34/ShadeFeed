@@ -75,7 +75,10 @@ markmap:
 - Descriptor-based protected archival access
 - Verified staging and exclusive hard-link publication
 - Catalog schema version 3 and persistent archive journal
-- 841 automated tests passed on Noctua
+- Read-only physical evidence inspection
+- Conservative reconciliation and volume-bound assessment
+- Archive durability and transactional journal recovery
+- 985 automated tests passed on Noctua
 - SSD and operational storage integration pending
 - [Storage V1 evidence](docs/storage-v1.md)
 

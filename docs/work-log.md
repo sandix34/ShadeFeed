@@ -19,8 +19,9 @@ Track operator work sessions separately from technical decisions and unattended 
 | 2026-12-28 | 15:35:20 | 16:09:20 | 34 min (elapsed technical checkpoint) | Qualification reader, catalog migration and linkage |
 | 2026-12-28 | 16:13:39 | 16:44:16 | at least 30 min 37 s (technical checkpoint) | Capacity, mount inspection, UUID identification and volume guard |
 | 2026-12-28 | 16:49:30 | 17:42:51 | 53 min 21 s (elapsed technical checkpoint) | Protected archival writes, schema V3 and archive journal |
+| 2026-12-28 | 17:42:51 | 18:26:07 | 43 min 16 s (elapsed technical checkpoint) | Archive reconciliation and transactional recovery |
 
-**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = 12 h 59 min 01 s through 23 December; plus 54 min 18 s on 27 December = 13 h 53 min 19 s through 27 December; plus 34 min on 28 December = 14 h 27 min 19 s through the first 28 December session; plus at least 30 min 37 s in the second session = 14 h 57 min 56 s through the second session; plus 53 min 21 s in the third session = **15 h 51 min 17 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
+**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = 12 h 59 min 01 s through 23 December; plus 54 min 18 s on 27 December = 13 h 53 min 19 s through 27 December; plus 34 min on 28 December = 14 h 27 min 19 s through the first 28 December session; plus at least 30 min 37 s in the second session = 14 h 57 min 56 s through the second session; plus 53 min 21 s in the third session = 15 h 51 min 17 s through the third session; plus 43 min 16 s in the fourth session = **16 h 34 min 33 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
 
 Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured. On 20 December, retrieved conversation timestamps bound the first block at 13:15:08–15:28:38 CET and the second block from 15:39:17 CET to at least 17:21:20 CET (last retrieved assistant message before the operator confirmed the final pushes and ended the session). The explicit 10 min 39 s break is excluded; other idle intervals were not measured. The final confirmation time was not available precisely, so the second block and cumulative total are lower-bound conversation reconstructions, not stopwatch measurements. The earlier approximately 15:29 estimate is superseded by the retrieved pause timestamp.
 
@@ -233,3 +234,25 @@ copies, transactional archive tracking and interruption recovery.
 **Next:** Inspect physical archive evidence and reconcile
 interrupted operations conservatively. Physical SSD acceptance
 and unexpected interruption testing remain pending.
+
+
+## 2026-12-28 — Archive reconciliation and recovery
+
+- Recorded timestamps: 17:42:51–18:26:07 CET.
+- Elapsed technical interval: 43 min 16 s.
+- Implemented read-only physical evidence inspection.
+- Implemented conservative reconciliation decisions.
+- Implemented catalog-to-volume identity binding.
+- Implemented archive recovery durability verification.
+- Implemented transactional recovery of missing journal events.
+- Added 144 unit tests; 985 total tests passed on Noctua.
+- Verified recovery of missing STAGED and PUBLISHED events.
+- Simulated synchronization failure and transaction rollback.
+- Successful staging recovery: 0.528 seconds.
+- Successful publication recovery: 0.856 seconds.
+- Full recovery integration test: 4.031 seconds.
+- Original recordings and location records preserved.
+- SQLite integrity OK; zero foreign key violations.
+
+**Next:** Explicit source location selection, catalog schema
+migration and registration of verified archive locations.
