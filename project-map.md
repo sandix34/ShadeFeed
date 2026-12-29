@@ -85,7 +85,10 @@ markmap:
 - Ingestion database identity verification
 - Protected persistent ingestion source configuration
 - Operational ingestion readiness assessment
-- 1163 automated tests passed on Noctua
+- Integrated archive source verification gate
+- Durable archive operation preparation
+- Recoverable incremental archive execution
+- 1245 automated tests passed on Noctua
 - SSD and operational storage integration pending
 - [Storage V1 evidence](docs/storage-v1.md)
 
