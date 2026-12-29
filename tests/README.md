@@ -369,3 +369,14 @@ recovery, qualification conflicts, persistent review states
 and preservation of original recordings.
 
 Full regression suite: 1220 tests passed on Noctua.
+
+### Recoverable archive execution tests
+
+test_archive_execution.py contains 25 integration tests
+covering incremental execution, restart recovery,
+unrecorded physical copies, publication recovery,
+qualification conflicts, simulated journal failures,
+idempotent registration, exclusive execution locking,
+capacity protection and original recording preservation.
+
+Full regression suite: 1245 tests passed on Noctua.

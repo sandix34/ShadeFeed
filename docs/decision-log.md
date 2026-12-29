@@ -375,3 +375,22 @@ preserved all three reservations without duplication.
 
 **Open:** Protected execution, destination SSD acceptance,
 interruption testing and operational service integration.
+
+## 2026-12-29 — Recoverable archive execution
+
+**Decision:** Execute one archive transition at a time,
+using fresh source evidence, protected destination access
+and the persistent operation journal.
+
+**Safety:** Serialize cooperating executors through an
+exclusive directory lock. Preserve original recordings
+and retain temporary hard links until a separately
+validated cleanup policy is implemented.
+
+**Evidence:** 1245 automated tests passed. Two real 4K
+recordings completed normal and interruption-recovery
+execution in an isolated benchmark.
+
+**Open:** Operational orchestration, hardware acceptance,
+safe temporary-link cleanup, remote retrieval and
+validated retention policy.

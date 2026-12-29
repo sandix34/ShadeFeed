@@ -1160,3 +1160,51 @@ logical destination. No physical SSD was required.
 A prepared reservation does not authorize file copying.
 Protected destination access and fresh source verification
 remain necessary before archive execution.
+
+## Recoverable archive execution
+
+The archive executor performs at most one state transition
+per invocation using a verified destination descriptor.
+
+Before execution, it verifies the current ingestion source,
+qualification linkage, source content identity and registered
+volume identities.
+
+A cooperative exclusive directory lock prevents concurrent
+archive executors from processing the same destination.
+
+The executor supports normal staging, publication, missing
+journal event recovery and idempotent archive location
+registration.
+
+### Bench validation — 2026-12-29
+
+- Archive execution tests: 25 passed.
+- Full regression suite: 1245 passed.
+- Real 4K recordings archived: 2.
+- Normal execution: passed.
+- Simulated staging journal interruption: recovered.
+- Simulated publication journal interruption: recovered.
+- Recording locations: 4.
+- Archive operations: 2.
+- Persistent archive events: 6.
+- Duplicate archive registrations: 0.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Independent archive SHA-256 verification: passed.
+- Original recordings unchanged.
+- Actual volume protection unchanged.
+- Total integration duration: 8.207 seconds.
+- Command wall-clock duration: 8.439 seconds.
+
+The isolated test destination was created on the microSD
+under the operator home directory. The physical SSD
+acceptance report was simulated only within the test process.
+
+The initial benchmark attempt used /tmp, which is tmpfs
+on Noctua and does not expose a physical block device.
+The benchmark was repeated on ext4 successfully.
+
+No operational archival service is installed. No original
+recordings are deleted. Physical SSD acceptance, real power
+interruption and endurance validation remain pending.
