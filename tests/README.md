@@ -380,3 +380,12 @@ idempotent registration, exclusive execution locking,
 capacity protection and original recording preservation.
 
 Full regression suite: 1245 tests passed on Noctua.
+
+### Archive queue tests
+
+test_archive_queue.py contains 28 unit tests covering
+bounded selection, operation priority, catalog completion,
+review isolation, inconsistent evidence, destination
+filtering, read-only access and preservation of catalog data.
+
+Full regression suite: 1273 tests passed on Noctua.

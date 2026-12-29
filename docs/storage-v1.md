@@ -1208,3 +1208,60 @@ The benchmark was repeated on ext4 successfully.
 No operational archival service is installed. No original
 recordings are deleted. Physical SSD acceptance, real power
 interruption and endurance validation remain pending.
+
+## Bounded archive queue
+
+The archive queue derives pending work from the persistent
+archive journal and recording location catalog.
+
+Operations are prioritized in the following order:
+
+1. PUBLISHED operations requiring location registration.
+2. STAGED operations requiring publication.
+3. PLANNED operations requiring staging.
+
+Completed catalog locations and operations requiring review
+are excluded from the execution queue.
+
+Queue selection is read-only and returns a bounded number
+of pending operations while preserving aggregate counts.
+
+Catalog completion is not an independent verification of
+physical archive integrity.
+
+### Bench validation — 2026-12-29
+
+- Archive queue unit tests: 28 passed.
+- Full regression suite: 1273 passed.
+- Synthetic archive operations: 5000.
+- Recording locations: 6000.
+- Archive journal events: 11000.
+- Pending operations: 3000.
+- Completed operations: 1000.
+- Review operations: 1000.
+- Selected operations: 20.
+- Priority selection: correct.
+
+### SQL query optimization
+
+Destination path history is aggregated once using a common
+table expression instead of repeatedly scanning historical
+locations for each archive operation.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Median queue assessment | 3.096 s | 0.076 s |
+| Full benchmark duration | 10.027 s | 0.983 s |
+
+- Assessment speedup: approximately 40.7 times.
+- Assessment duration reduction: approximately 97.5 percent.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Database writes: 0.
+- Open transaction after assessment: False.
+
+The benchmark used three assessments per configuration and
+a temporary synthetic catalog on the microSD.
+
+No schema migration was required. Energy savings have not
+been measured.
