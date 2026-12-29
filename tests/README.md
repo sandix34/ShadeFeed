@@ -417,3 +417,19 @@ observations, concurrent updates, transaction rollback,
 clock changes and verified archive completion evidence.
 
 Full regression suite: 1359 tests passed on Noctua.
+
+### Retry-aware queue tests
+
+The archive queue suite now includes 46 tests, including
+18 additional tests for persistent retry deadlines,
+deferred operation exclusion, review states, clock
+rollback and bounded eligible work selection.
+
+### Archive scheduler tests
+
+test_archive_scheduler.py contains 25 tests covering
+bounded scheduling, retry persistence, successful archive
+progress, volume unavailability, cycle locking, stale
+observations, clock changes and time-budget enforcement.
+
+Full regression suite: 1402 tests passed on Noctua.

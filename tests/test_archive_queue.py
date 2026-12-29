@@ -665,5 +665,347 @@ class ArchiveQueueTests(unittest.TestCase):
         self.assertEqual(report.pending_count, 0)
 
 
+    def add_retry_state(
+        self,
+        record,
+        *,
+        status="DEFERRED",
+        last_attempt_at=1000,
+        next_attempt_at=1030,
+    ):
+
+        waiting = status == "DEFERRED"
+
+        with self.db:
+
+            self.db.execute(
+                """
+                INSERT INTO archive_retry_state (
+                    operation_id,
+                    event_id,
+                    status,
+                    attempt_count,
+                    consecutive_waits,
+                    last_attempt_at,
+                    next_attempt_at
+                )
+                VALUES (?, ?, ?, 1, ?, ?, ?)
+                """,
+                (
+                    record.plan.operation_id,
+                    record.event.event_id,
+                    status,
+                    1 if waiting else 0,
+                    last_attempt_at,
+                    next_attempt_at if waiting else None,
+                ),
+            )
+
+    def test_schedule_without_retry_state(self):
+
+        record = self.plan()
+
+        report = self.queue(now=1000)
+
+        self.assertEqual(report.due_count, 1)
+        self.assertEqual(report.deferred_count, 0)
+        self.assertEqual(
+            report.pending[0].operation_id,
+            record.plan.operation_id,
+        )
+
+    def test_deferred_operations_do_not_consume_limit(self):
+
+        for _ in range(5):
+
+            published = self.publish(self.plan())
+
+            self.add_retry_state(published)
+
+        due = self.plan()
+
+        report = self.queue(
+            now=1001,
+            limit=1,
+        )
+
+        self.assertEqual(report.pending_count, 6)
+        self.assertEqual(report.deferred_count, 5)
+        self.assertEqual(report.due_count, 1)
+
+        self.assertEqual(
+            report.pending[0].operation_id,
+            due.plan.operation_id,
+        )
+
+    def test_operation_selected_at_retry_deadline(self):
+
+        record = self.plan()
+        self.add_retry_state(record)
+
+        before = self.queue(now=1029)
+        after = self.queue(now=1030)
+
+        self.assertEqual(before.due_count, 0)
+        self.assertEqual(before.pending, ())
+
+        self.assertEqual(after.due_count, 1)
+        self.assertEqual(after.deferred_count, 0)
+
+    def test_journal_progress_supersedes_delay(self):
+
+        record = self.plan()
+
+        self.add_retry_state(record)
+
+        staged = self.stage(record)
+
+        report = self.queue(now=1001)
+
+        self.assertEqual(report.due_count, 1)
+
+        self.assertEqual(
+            report.pending[0].event_id,
+            staged.event.event_id,
+        )
+
+    def test_clock_rollback_defers_operation(self):
+
+        record = self.plan()
+
+        self.add_retry_state(record)
+
+        report = self.queue(now=999)
+
+        self.assertEqual(report.deferred_count, 1)
+        self.assertEqual(report.clock_uncertain_count, 1)
+        self.assertEqual(report.due_count, 0)
+
+    def test_retry_review_excluded(self):
+
+        record = self.plan()
+
+        self.add_retry_state(
+            record,
+            status="REVIEW",
+        )
+
+        report = self.queue(now=2000)
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.due_count, 0)
+
+    def test_retry_review_remains_after_progress(self):
+
+        record = self.plan()
+
+        self.add_retry_state(
+            record,
+            status="REVIEW",
+        )
+
+        self.stage(record)
+
+        report = self.queue(now=2000)
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.due_count, 0)
+
+    def test_completed_retry_without_location_requires_review(self):
+
+        published = self.publish(self.plan())
+
+        self.add_retry_state(
+            published,
+            status="COMPLETE",
+        )
+
+        report = self.queue(now=2000)
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.complete_count, 0)
+        self.assertEqual(report.due_count, 0)
+
+    def test_completed_retry_and_location_are_complete(self):
+
+        published = self.publish(self.plan())
+
+        self.add_location(published)
+
+        self.add_retry_state(
+            published,
+            status="COMPLETE",
+        )
+
+        report = self.queue(now=2000)
+
+        self.assertEqual(report.complete_count, 1)
+        self.assertEqual(report.review_count, 0)
+
+    def test_catalog_completion_supersedes_old_delay(self):
+
+        published = self.publish(self.plan())
+
+        self.add_retry_state(published)
+
+        self.add_location(published)
+
+        report = self.queue(now=1001)
+
+        self.assertEqual(report.complete_count, 1)
+        self.assertEqual(report.deferred_count, 0)
+        self.assertEqual(report.pending_count, 0)
+
+    def test_completed_location_with_review_is_reported(self):
+
+        published = self.publish(self.plan())
+
+        self.add_location(published)
+
+        self.add_retry_state(
+            published,
+            status="REVIEW",
+        )
+
+        report = self.queue(now=1001)
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.complete_count, 0)
+
+    def test_catalog_audit_ignores_retry_delay(self):
+
+        record = self.plan()
+
+        self.add_retry_state(record)
+
+        audit = self.queue()
+
+        schedule = self.queue(now=1001)
+
+        self.assertEqual(audit.due_count, 1)
+        self.assertEqual(schedule.due_count, 0)
+
+    def test_completed_retry_new_journal_event_is_conflict(self):
+
+        record = self.plan()
+
+        self.add_retry_state(
+            record,
+            status="COMPLETE",
+        )
+
+        self.stage(record)
+
+        report = self.queue(now=1001)
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.due_count, 0)
+
+    def test_due_and_deferred_counts_are_distinct(self):
+
+        for _ in range(3):
+            self.plan()
+
+        self.add_retry_state(self.plan())
+
+        self.add_retry_state(
+            self.plan(),
+            status="REVIEW",
+        )
+
+        published = self.publish(self.plan())
+
+        self.add_location(published)
+
+        report = self.queue(
+            now=1001,
+            limit=2,
+        )
+
+        self.assertEqual(report.total_count, 6)
+        self.assertEqual(report.pending_count, 4)
+        self.assertEqual(report.deferred_count, 1)
+        self.assertEqual(report.due_count, 3)
+        self.assertEqual(report.remaining_due_count, 1)
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.complete_count, 1)
+
+    def test_retry_review_sample_is_bounded(self):
+
+        for _ in range(5):
+
+            self.add_retry_state(
+                self.plan(),
+                status="REVIEW",
+            )
+
+        report = self.queue(
+            now=1001,
+            limit=2,
+        )
+
+        self.assertEqual(report.review_count, 5)
+        self.assertEqual(len(report.review), 2)
+
+    def test_retry_aware_queue_is_readonly(self):
+
+        self.add_retry_state(self.plan())
+
+        with closing(
+            sqlite3.connect(
+                self.database.as_uri() + "?mode=ro",
+                uri=True,
+            )
+        ) as db:
+
+            db.execute("PRAGMA foreign_keys = ON")
+            db.execute("PRAGMA query_only = ON")
+
+            report = read_archive_queue(
+                db,
+                "archive",
+                now=1001,
+            )
+
+            self.assertEqual(report.deferred_count, 1)
+            self.assertEqual(db.total_changes, 0)
+            self.assertFalse(db.in_transaction)
+
+    def test_invalid_schedule_timestamp_rejected(self):
+
+        for now in (-1, True, 1.5, "1000"):
+
+            with self.subTest(now=now):
+
+                with self.assertRaises(ValueError):
+
+                    self.queue(now=now)
+
+    def test_retry_state_isolated_by_destination(self):
+
+        archive = self.plan("archive")
+        backup = self.plan("backup")
+
+        self.add_retry_state(archive)
+
+        first = self.queue(
+            "archive",
+            now=1001,
+        )
+
+        second = self.queue(
+            "backup",
+            now=1001,
+        )
+
+        self.assertEqual(first.due_count, 0)
+        self.assertEqual(second.due_count, 1)
+
+        self.assertEqual(
+            second.pending[0].operation_id,
+            backup.plan.operation_id,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,9 +1,17 @@
 """Read-only selection of pending archive operations."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 
 from .archive_journal import ArchiveState
+
+from .archive_retry_policy import (
+    ArchiveRetryState,
+    ArchiveRetryStatus,
+    RetryDecision,
+    _validate_integer,
+    assess_archive_retry,
+)
 
 from .catalog_store import (
     CATALOG_APPLICATION_ID,
@@ -39,6 +47,18 @@ class ArchiveQueueReport:
     pending_count: int
     review_count: int
     complete_count: int
+    deferred_count: int = 0
+    clock_uncertain_count: int = 0
+
+    @property
+    def due_count(self):
+
+        return self.pending_count - self.deferred_count
+
+    @property
+    def remaining_due_count(self):
+
+        return self.due_count - len(self.pending)
 
     @property
     def total_count(self):
@@ -206,11 +226,39 @@ def _classify(row):
     )
 
 
+def _retry_decision(item, values, now):
+    """Interpret persistent retry metadata from the queue snapshot."""
+
+    if values[0] is None:
+
+        state = None
+
+    else:
+
+        state = ArchiveRetryState(
+            operation_id=item.operation_id,
+            event_id=values[0],
+            status=ArchiveRetryStatus(values[1]),
+            attempt_count=values[2],
+            consecutive_waits=values[3],
+            last_attempt_at=values[4],
+            next_attempt_at=values[5],
+        )
+
+    return assess_archive_retry(
+        state,
+        operation_id=item.operation_id,
+        event_id=item.event_id,
+        now=now,
+    )
+
+
 def read_archive_queue(
     connection,
     destination_volume_id,
     *,
     limit=10,
+    now=None,
 ):
     """Read a bounded queue without modifying catalog state."""
 
@@ -229,12 +277,21 @@ def read_archive_queue(
     ):
         raise ValueError("Invalid archive queue limit")
 
+    if now is not None:
+
+        _validate_integer(
+            now,
+            "current timestamp",
+        )
+
     pending = []
     review = []
 
     pending_count = 0
     review_count = 0
     complete_count = 0
+    deferred_count = 0
+    clock_uncertain_count = 0
 
     connection.execute("BEGIN")
 
@@ -315,7 +372,14 @@ def read_archive_queue(
                         AND d.size_bytes = e.size_bytes
                         AND d.mtime_ns = e.mtime_ns
                         AND d.ctime_ns = e.ctime_ns
-                )
+                ),
+
+                retry.event_id,
+                retry.status,
+                retry.attempt_count,
+                retry.consecutive_waits,
+                retry.last_attempt_at,
+                retry.next_attempt_at
 
             FROM archive_operations AS o
 
@@ -339,6 +403,9 @@ def read_archive_queue(
             LEFT JOIN destination_paths AS paths
                 ON paths.relative_path = o.destination_filename
 
+            LEFT JOIN archive_retry_state AS retry
+                ON retry.operation_id = o.operation_id
+
             WHERE o.destination_volume_id = ?
 
             ORDER BY
@@ -359,7 +426,66 @@ def read_archive_queue(
 
         for row in rows:
 
-            item = _classify(row)
+            item = _classify(row[:18])
+
+            if (
+                now is not None
+                and item.queue_state != ArchiveQueueState.REVIEW
+            ):
+
+                try:
+
+                    decision = _retry_decision(
+                        item,
+                        row[18:],
+                        now,
+                    )
+
+                except ValueError:
+
+                    decision = RetryDecision.CONFLICT
+
+                if decision in (
+                    RetryDecision.HOLD_REVIEW,
+                    RetryDecision.CONFLICT,
+                ):
+
+                    item = replace(
+                        item,
+                        queue_state=ArchiveQueueState.REVIEW,
+                        reason=(
+                            "Persistent retry state requires review: "
+                            + decision.value
+                        ),
+                    )
+
+                elif (
+                    item.queue_state == ArchiveQueueState.QUEUED
+                ):
+
+                    if decision == RetryDecision.COMPLETE:
+
+                        item = replace(
+                            item,
+                            queue_state=ArchiveQueueState.REVIEW,
+                            reason=(
+                                "Completed retry state conflicts "
+                                "with pending archive location"
+                            ),
+                        )
+
+                    elif decision in (
+                        RetryDecision.WAIT,
+                        RetryDecision.CLOCK_UNCERTAIN,
+                    ):
+
+                        pending_count += 1
+                        deferred_count += 1
+
+                        if decision == RetryDecision.CLOCK_UNCERTAIN:
+                            clock_uncertain_count += 1
+
+                        continue
 
             if item.queue_state == ArchiveQueueState.QUEUED:
 
@@ -386,6 +512,8 @@ def read_archive_queue(
             pending_count=pending_count,
             review_count=review_count,
             complete_count=complete_count,
+            deferred_count=deferred_count,
+            clock_uncertain_count=clock_uncertain_count,
         )
 
     finally:

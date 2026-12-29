@@ -1357,3 +1357,54 @@ with a real recording qualification and temporary catalog.
 An interruption before retry transaction completion may
 leave the previous retry state in place. Persistent archive
 journal reconciliation remains necessary after restart.
+
+## Retry-aware archive queue and bounded scheduling
+
+The archive queue excludes deferred operations before
+applying the selection limit. Persistent review states,
+clock inconsistencies and conflicting completion evidence
+prevent execution.
+
+The scheduler processes a bounded number of operations,
+with one execution step per operation during each cycle.
+
+A cooperative catalog directory lock serializes scheduler
+cycles. The verified archive directory retains its own
+execution lock.
+
+Default cycle limits are five operations and a soft
+15-second time budget checked between operations.
+
+An unavailable archive volume prevents execution. A
+failure to persist an execution outcome stops the cycle.
+
+### Bench validation — 2026-12-29
+
+- Retry-aware queue tests added: 18.
+- Archive scheduler tests: 25 passed.
+- Full regression suite: 1402 passed.
+- Real 4K recordings archived: 2.
+- Missing destination volume: rejected.
+- Deferred operation did not block other recordings.
+- Premature retry: prevented.
+- Successful progress reset consecutive waits.
+- Simulated publication journal interruption: recovered.
+- Completed archive operations: 2.
+- Persisted execution attempts: 8.
+- Archive events: 6.
+- Recording locations: 4.
+- Duplicate archive registrations: 0.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Independent SHA-256 verification: passed.
+- Original recordings unchanged.
+- Actual volume protection unchanged.
+- Total integration duration: 5.718 seconds.
+- Command wall-clock duration: 5.949 seconds.
+
+The benchmark used real recordings, isolated temporary
+archive copies, simulated failure conditions, simulated
+retry timestamps and a simulated destination identity.
+
+Automatic discovery of new recordings, periodic service
+execution and physical SSD acceptance remain pending.

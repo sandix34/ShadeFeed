@@ -410,3 +410,25 @@ A deferred retry state survived database reopening.
 
 **Open:** Transactional retry updates, bounded scheduling,
 periodic execution and operational clock validation.
+
+## 2026-12-29 — Bounded archive scheduler
+
+**Decision:** Execute one transition per selected archive
+operation during each bounded scheduling cycle.
+
+**Safety:** Exclude deferred and suspended operations,
+serialize cooperating scheduler cycles using a catalog
+directory lock, require a verified destination volume
+and stop when execution outcome persistence fails.
+
+**Default limits:** Five operations per cycle and a soft
+15-second time budget between operations.
+
+**Evidence:** 1402 automated tests passed. Two real 4K
+recordings completed an integrated scheduling benchmark
+with eight persisted attempts and successful simulated
+interruption recovery.
+
+**Open:** Automatic recording discovery, service
+configuration, physical SSD acceptance, hardware power
+interruption and endurance validation.
