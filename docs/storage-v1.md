@@ -1114,3 +1114,49 @@ file deletion or establish permanent source stability.
 
 Catalog preparation and protected archive execution
 remain pending.
+
+## Archive operation preparation
+
+Archive preparation combines verified source evidence,
+recording registration, qualification linkage and durable
+archive destination reservation.
+
+Both logical volumes must be registered with distinct
+filesystem UUIDs. The source filesystem is physically
+verified and the recording snapshot is rechecked between
+catalog operations.
+
+New archive filenames use the recording UUID. The original
+filename remains preserved in the catalog.
+
+Registration, qualification linkage and reservation use
+independent transactions. Partial preparation can be resumed
+without duplicate identities or reservations.
+
+An existing REVIEW operation remains suspended.
+
+### Bench validation — 2026-12-29
+
+- Archive preparation unit tests: 29 passed.
+- Full regression suite: 1220 passed.
+- Qualified real recordings prepared: 3.
+- Uncertain recordings rejected: 3.
+- Persistent archive reservations: 3.
+- Journal events: 3.
+- Reopened catalog: identities and reservations unchanged.
+- Duplicate reservations: 0.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Catalog size: 102400 bytes.
+- Original file snapshots unchanged.
+- Ingestion database access: read-only.
+- Archive file writes: 0.
+- Total integration duration: 0.785 seconds.
+- Command wall-clock duration: 0.963 seconds.
+
+The validation used a temporary catalog and a simulated
+logical destination. No physical SSD was required.
+
+A prepared reservation does not authorize file copying.
+Protected destination access and fresh source verification
+remain necessary before archive execution.

@@ -356,3 +356,22 @@ the source identity and all 169 accessible qualifications.
 
 **Open:** Operational configuration installation, ingestion
 log readiness verification and archival orchestration.
+
+## 2026-12-29 — Durable archive preparation
+
+**Decision:** Separate archive preparation from physical
+archive execution. Use stable operation identifiers and
+recording UUID-based destination filenames while preserving
+original filenames in SQLite.
+
+**Safety:** Require current verified source evidence,
+registered distinct filesystem identities and persistent
+qualification linkage. Preserve interrupted preparation
+progress through independent transactions.
+
+**Evidence:** 29 additional unit tests and 1220 total tests
+passed. Real-recording preparation and catalog reopening
+preserved all three reservations without duplication.
+
+**Open:** Protected execution, destination SSD acceptance,
+interruption testing and operational service integration.

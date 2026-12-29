@@ -359,3 +359,13 @@ concurrent database updates and conservative source
 protection.
 
 Full regression suite: 1191 tests passed on Noctua.
+
+### Archive preparation tests
+
+test_archive_preparation.py contains 29 unit tests covering
+integrated catalog preparation, source and destination
+identity checks, idempotent reservations, partial preparation
+recovery, qualification conflicts, persistent review states
+and preservation of original recordings.
+
+Full regression suite: 1220 tests passed on Noctua.
