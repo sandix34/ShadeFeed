@@ -1265,3 +1265,56 @@ a temporary synthetic catalog on the microSD.
 
 No schema migration was required. Energy savings have not
 been measured.
+
+## Archive retry policy
+
+Archive execution outcomes determine subsequent retry
+eligibility.
+
+Transient WAIT outcomes use configurable exponential
+backoff, starting at 30 seconds and capped at 900 seconds
+by default.
+
+Successful journal progress resets consecutive waits.
+REVIEW and COMPLETE states prevent automatic retries.
+Backward clock changes and inconsistent journal identity
+prevent normal execution.
+
+### Persistent retry schema — version 5
+
+The archive_retry_state table stores one retry state per
+archive operation, including its associated journal event,
+attempt count, consecutive waits and UTC timestamps.
+
+Composite foreign keys prevent association with an event
+belonging to another archive operation.
+
+Schema migration preserves all historical catalog data.
+
+### Bench validation — 2026-12-29
+
+- Archive retry policy tests: 30 passed.
+- Archive retry schema tests: 26 passed.
+- Full regression suite: 1329 passed.
+- Historical version 4 catalog migrated to version 5.
+- Original catalog tables: 7.
+- Migrated catalog tables: 8.
+- Original database size: 102400 bytes.
+- Migrated database size: 118784 bytes.
+- Migration duration: 0.019930 seconds.
+- Original catalog rows unchanged.
+- Retry status preserved after database reopening: DEFERRED.
+- Persisted retry delay: 30 seconds.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Original recording unchanged.
+- Ingestion database access: read-only.
+- Total integration duration: 0.279 seconds.
+- Command wall-clock duration: 0.408 seconds.
+
+The migration used the historical version 4 implementation
+from Git, a temporary catalog, real recording qualification
+evidence and a synthetic archive reservation and retry state.
+
+Transactional retry updates and operational scheduling
+remain pending.

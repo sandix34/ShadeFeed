@@ -22,6 +22,9 @@ def make_version_one(db):
 
     initialize_catalog(db)
 
+    db.execute("DROP TABLE archive_retry_state")
+    db.execute("DROP INDEX idx_archive_event_identity")
+
     db.execute("DROP INDEX idx_current_recording_volume")
 
     db.execute("""
@@ -169,11 +172,11 @@ class CatalogMigrationTests(unittest.TestCase):
         )
 
     def test_new_catalog_uses_current_version(self):
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 4)
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 5)
         self.assertEqual(schema_objects(self.db), SCHEMA_OBJECTS)
         self.assertEqual(
             self.db.execute("PRAGMA user_version").fetchone()[0],
-            4,
+            CATALOG_SCHEMA_VERSION,
         )
 
     def test_migration_preserves_existing_records(self):
@@ -233,7 +236,7 @@ class CatalogMigrationTests(unittest.TestCase):
 
                 self.assertEqual(
                     db.execute("PRAGMA user_version").fetchone()[0],
-                    4,
+                    CATALOG_SCHEMA_VERSION,
                 )
                 self.assertEqual(
                     db.execute("PRAGMA integrity_check").fetchone()[0],

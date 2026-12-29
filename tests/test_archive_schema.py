@@ -33,6 +33,9 @@ def schema_objects(db):
 def make_version_two(db):
     initialize_catalog(db)
 
+    db.execute("DROP TABLE archive_retry_state")
+    db.execute("DROP INDEX idx_archive_event_identity")
+
     db.execute("DROP INDEX idx_current_recording_volume")
 
     db.execute("""
@@ -201,12 +204,12 @@ class ArchiveSchemaTests(unittest.TestCase):
             "ctime_ns": 2000,
         }
 
-    def test_new_catalog_uses_version_four(self):
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 4)
+    def test_new_catalog_uses_current_version(self):
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 5)
 
         self.assertEqual(
             self.db.execute("PRAGMA user_version").fetchone()[0],
-            4,
+            CATALOG_SCHEMA_VERSION,
         )
 
         self.assertEqual(
@@ -264,7 +267,7 @@ class ArchiveSchemaTests(unittest.TestCase):
 
                 self.assertEqual(
                     db.execute("PRAGMA user_version").fetchone()[0],
-                    4,
+                    CATALOG_SCHEMA_VERSION,
                 )
 
                 self.assertEqual(

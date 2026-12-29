@@ -394,3 +394,19 @@ execution in an isolated benchmark.
 **Open:** Operational orchestration, hardware acceptance,
 safe temporary-link cleanup, remote retrieval and
 validated retention policy.
+
+## 2026-12-29 — Persistent archive retry scheduling
+
+**Decision:** Use configurable exponential backoff for
+transient archive execution failures. Retain manual review
+states and detect backward clock changes.
+
+**Schema:** Catalog version 5 adds archive_retry_state
+with a composite relationship to archive journal events.
+
+**Evidence:** 1329 automated tests passed. Historical
+version 4 migration preserved all existing catalog rows.
+A deferred retry state survived database reopening.
+
+**Open:** Transactional retry updates, bounded scheduling,
+periodic execution and operational clock validation.

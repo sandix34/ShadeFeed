@@ -60,6 +60,9 @@ def table_contents(db):
 def make_legacy_version(db, version):
     """Prepare an isolated catalog with a historical schema."""
 
+    db.execute("DROP TABLE archive_retry_state")
+    db.execute("DROP INDEX idx_archive_event_identity")
+
     db.execute(
         "DROP INDEX idx_current_recording_volume"
     )
@@ -297,23 +300,23 @@ class MultiVolumeSchemaTests(unittest.TestCase):
             )
         }
 
-    def assert_version_four(self, db):
+    def assert_current_version(self, db):
 
         self.assertEqual(
             db.execute(
                 "PRAGMA user_version"
             ).fetchone()[0],
-            4,
+            CATALOG_SCHEMA_VERSION,
         )
         self.assertEqual(
             schema_objects(db),
             SCHEMA_OBJECTS,
         )
 
-    def test_new_catalog_uses_version_four(self):
+    def test_new_catalog_uses_current_version(self):
 
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 4)
-        self.assert_version_four(self.db)
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 5)
+        self.assert_current_version(self.db)
 
     def test_multi_volume_index_definition(self):
 
@@ -442,12 +445,16 @@ class MultiVolumeSchemaTests(unittest.TestCase):
 
         initialize_catalog(self.db)
 
-        self.assert_version_four(self.db)
+        self.assert_current_version(self.db)
+
+        after = table_contents(self.db)
 
         self.assertEqual(
-            before,
-            table_contents(self.db),
+            after.pop("archive_retry_state"),
+            [],
         )
+
+        self.assertEqual(before, after)
 
         self.assertEqual(
             self.db.execute(
@@ -484,7 +491,7 @@ class MultiVolumeSchemaTests(unittest.TestCase):
 
                 initialize_catalog(db)
 
-                self.assert_version_four(db)
+                self.assert_current_version(db)
 
                 self.assertEqual(
                     db.execute(
@@ -664,7 +671,7 @@ class MultiVolumeSchemaTests(unittest.TestCase):
 
                     initialize_catalog(db)
 
-                    self.assert_version_four(db)
+                    self.assert_current_version(db)
 
     def test_direct_migration_from_all_legacy_versions(self):
 
@@ -683,7 +690,7 @@ class MultiVolumeSchemaTests(unittest.TestCase):
 
                     initialize_catalog(db)
 
-                    self.assert_version_four(db)
+                    self.assert_current_version(db)
 
                     after = table_contents(db)
 

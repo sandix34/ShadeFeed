@@ -4,7 +4,7 @@ import sqlite3
 
 
 CATALOG_APPLICATION_ID = 0x53465354
-CATALOG_SCHEMA_VERSION = 4
+CATALOG_SCHEMA_VERSION = 5
 
 SCHEMA_V1_OBJECTS = {
     "storage_volumes",
@@ -29,10 +29,16 @@ SCHEMA_V3_OBJECTS = SCHEMA_V2_OBJECTS | {
 }
 
 
-SCHEMA_OBJECTS = (
+SCHEMA_V4_OBJECTS = (
     SCHEMA_V3_OBJECTS - {"idx_current_recording"}
 ) | {
     "idx_current_recording_volume",
+}
+
+
+SCHEMA_OBJECTS = SCHEMA_V4_OBJECTS | {
+    "archive_retry_state",
+    "idx_archive_event_identity",
 }
 
 
@@ -318,6 +324,183 @@ def _create_archive_schema(connection):
     """)
 
 
+def _validate_retry_schema(connection):
+    """Verify retry table identity and referential structure."""
+
+    indexes = {
+        row[1]: row
+        for row in connection.execute(
+            "PRAGMA index_list(archive_events)"
+        )
+    }
+
+    index = indexes.get("idx_archive_event_identity")
+
+    if (
+        index is None
+        or index[2] != 1
+        or index[4] != 0
+    ):
+        raise ValueError(
+            "Invalid archive event identity index"
+        )
+
+    columns = tuple(
+        row[2]
+        for row in connection.execute(
+            "PRAGMA index_info(idx_archive_event_identity)"
+        )
+    )
+
+    if columns != ("event_id", "operation_id"):
+        raise ValueError(
+            "Unexpected archive event identity columns"
+        )
+
+    columns = tuple(
+        row[1]
+        for row in connection.execute(
+            "PRAGMA table_info(archive_retry_state)"
+        )
+    )
+
+    if columns != (
+        "operation_id",
+        "event_id",
+        "status",
+        "attempt_count",
+        "consecutive_waits",
+        "last_attempt_at",
+        "next_attempt_at",
+    ):
+        raise ValueError(
+            "Unexpected archive retry schema columns"
+        )
+
+    groups = {}
+
+    for row in connection.execute(
+        "PRAGMA foreign_key_list(archive_retry_state)"
+    ):
+
+        groups.setdefault(row[0], []).append(row)
+
+    actual = set()
+
+    for group in groups.values():
+
+        group.sort(key=lambda row: row[1])
+
+        actual.add((
+            group[0][2],
+            tuple(
+                (row[3], row[4])
+                for row in group
+            ),
+            group[0][6],
+        ))
+
+    expected = {
+        (
+            "archive_operations",
+            (("operation_id", "operation_id"),),
+            "RESTRICT",
+        ),
+        (
+            "archive_events",
+            (
+                ("event_id", "event_id"),
+                ("operation_id", "operation_id"),
+            ),
+            "RESTRICT",
+        ),
+    }
+
+    if actual != expected:
+        raise ValueError(
+            "Unexpected archive retry foreign keys"
+        )
+
+
+def _create_retry_schema(connection):
+    """Create the version 5 persistent retry state."""
+
+    connection.execute("""
+        CREATE UNIQUE INDEX idx_archive_event_identity
+        ON archive_events (event_id, operation_id)
+    """)
+
+    connection.execute("""
+        CREATE TABLE archive_retry_state (
+            operation_id TEXT PRIMARY KEY NOT NULL,
+            event_id INTEGER NOT NULL,
+            status TEXT NOT NULL,
+
+            attempt_count INTEGER NOT NULL,
+            consecutive_waits INTEGER NOT NULL,
+
+            last_attempt_at INTEGER NOT NULL,
+            next_attempt_at INTEGER,
+
+            FOREIGN KEY (operation_id)
+                REFERENCES archive_operations(operation_id)
+                ON DELETE RESTRICT,
+
+            FOREIGN KEY (event_id, operation_id)
+                REFERENCES archive_events(event_id, operation_id)
+                ON DELETE RESTRICT,
+
+            CHECK (
+                typeof(event_id) = 'integer'
+                AND event_id > 0
+            ),
+
+            CHECK (
+                status IN (
+                    'READY',
+                    'DEFERRED',
+                    'REVIEW',
+                    'COMPLETE'
+                )
+            ),
+
+            CHECK (
+                typeof(attempt_count) = 'integer'
+                AND attempt_count > 0
+            ),
+
+            CHECK (
+                typeof(consecutive_waits) = 'integer'
+                AND consecutive_waits >= 0
+                AND consecutive_waits <= attempt_count
+            ),
+
+            CHECK (
+                typeof(last_attempt_at) = 'integer'
+                AND last_attempt_at >= 0
+            ),
+
+            CHECK (
+                (
+                    status = 'DEFERRED'
+                    AND consecutive_waits > 0
+                    AND next_attempt_at IS NOT NULL
+                    AND typeof(next_attempt_at) = 'integer'
+                    AND next_attempt_at > last_attempt_at
+                )
+                OR
+                (
+                    status != 'DEFERRED'
+                    AND consecutive_waits = 0
+                    AND next_attempt_at IS NULL
+                )
+            )
+        )
+    """)
+
+    _validate_retry_schema(connection)
+
+
 def _validate_location_index(connection, name, columns):
     """Verify the active recording location index."""
 
@@ -452,6 +635,7 @@ def initialize_catalog(connection):
                 _create_qualification_schema(connection)
                 _create_archive_schema(connection)
                 _migrate_location_index(connection)
+                _create_retry_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -467,6 +651,7 @@ def initialize_catalog(connection):
 
                 _create_archive_schema(connection)
                 _migrate_location_index(connection)
+                _create_retry_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -482,6 +667,28 @@ def initialize_catalog(connection):
                     )
 
                 _migrate_location_index(connection)
+                _create_retry_schema(connection)
+
+                connection.execute(
+                    f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
+                )
+
+                return
+
+            if version == 4:
+
+                if objects != SCHEMA_V4_OBJECTS:
+                    raise ValueError(
+                        "Incomplete or unexpected version 4 schema"
+                    )
+
+                _validate_location_index(
+                    connection,
+                    "idx_current_recording_volume",
+                    ("recording_id", "volume_id"),
+                )
+
+                _create_retry_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -500,6 +707,8 @@ def initialize_catalog(connection):
                 "idx_current_recording_volume",
                 ("recording_id", "volume_id"),
             )
+
+            _validate_retry_schema(connection)
 
             return
 
@@ -615,6 +824,7 @@ def initialize_catalog(connection):
 
         _create_qualification_schema(connection)
         _create_archive_schema(connection)
+        _create_retry_schema(connection)
 
         connection.execute(
             f"PRAGMA application_id = {CATALOG_APPLICATION_ID}"

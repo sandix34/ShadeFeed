@@ -389,3 +389,22 @@ review isolation, inconsistent evidence, destination
 filtering, read-only access and preservation of catalog data.
 
 Full regression suite: 1273 tests passed on Noctua.
+
+### Archive retry policy tests
+
+test_archive_retry_policy.py contains 30 unit tests covering
+bounded exponential delays, retry eligibility, journal
+progress, clock rollback, persistent review decisions
+and invalid retry transitions.
+
+### Archive retry schema tests
+
+test_archive_retry_schema.py contains 26 tests covering
+version 5 migration, schema validation, transaction rollback,
+retry deadlines, attempt counters, composite foreign keys
+and persistent retry state.
+
+Historical migration tests were adapted to retain coverage
+of catalog versions 1 to 4.
+
+Full regression suite: 1329 tests passed on Noctua.
