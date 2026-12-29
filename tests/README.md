@@ -408,3 +408,12 @@ Historical migration tests were adapted to retain coverage
 of catalog versions 1 to 4.
 
 Full regression suite: 1329 tests passed on Noctua.
+
+### Transactional archive retry store tests
+
+test_archive_retry_store.py contains 30 tests covering
+persistent retry decisions, idempotent outcomes, stale
+observations, concurrent updates, transaction rollback,
+clock changes and verified archive completion evidence.
+
+Full regression suite: 1359 tests passed on Noctua.

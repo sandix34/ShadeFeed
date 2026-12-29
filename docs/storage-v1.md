@@ -1318,3 +1318,42 @@ evidence and a synthetic archive reservation and retry state.
 
 Transactional retry updates and operational scheduling
 remain pending.
+
+## Transactional archive retry persistence
+
+Retry observations combine the latest archive journal event
+and stored retry state within a consistent read transaction.
+
+Execution outcomes are persisted transactionally using
+compare-and-set semantics. Stale observations and conflicting
+concurrent updates are rejected. Identical outcome replays
+do not increment the attempt counter twice.
+
+Archive completion requires matching persistent journal
+and archive location evidence.
+
+### Bench validation — 2026-12-29
+
+- Archive retry store tests: 30 passed.
+- Full regression suite: 1359 passed.
+- Independent worker processes: 2.
+- Persistent retry state restoration: passed.
+- Premature retry: rejected.
+- Retry at scheduled deadline: authorized.
+- Persisted attempt count: 2.
+- Second retry delay: 60 seconds.
+- Duplicate outcome update: idempotent.
+- Clock rollback: detected.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Original recording unchanged.
+- Archive file writes: 0.
+- Total integration duration: 0.524 seconds.
+- Command wall-clock duration: 0.609 seconds.
+
+The benchmark used simulated execution failures and timestamps
+with a real recording qualification and temporary catalog.
+
+An interruption before retry transaction completion may
+leave the previous retry state in place. Persistent archive
+journal reconciliation remains necessary after restart.
