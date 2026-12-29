@@ -93,11 +93,12 @@ Tests use synthetic or temporary inputs; no real camera data or credentials requ
 | test_ingestion_source_identity.py | 24 |
 | test_ingestion_source_config.py | 32 |
 | test_ingestion_readiness.py | 30 |
-| Storage V1 subtotal | 721 |
+| test_archive_source_gate.py | 28 |
+| Storage V1 subtotal | 749 |
 | Ingestion V1 baseline | 442 |
-| **Total** | **1163** |
+| **Total** | **1191** |
 
-Operator confirmed all 1163 tests passed on Noctua.
+Operator confirmed all 1191 tests passed on Noctua.
 Real-stock inventory and SHA-256 measurements are documented
 in [Storage V1](../docs/storage-v1.md).
 
@@ -347,3 +348,14 @@ transfer correlation backlog, concurrent log and database
 changes, read-only access and descriptor cleanup.
 
 Full regression suite: 1163 tests passed on Noctua.
+
+
+### Archive source verification gate tests
+
+test_archive_source_gate.py contains 28 tests covering
+combined source identity, log readiness, recording
+eligibility, content hashing, changing ingestion evidence,
+concurrent database updates and conservative source
+protection.
+
+Full regression suite: 1191 tests passed on Noctua.

@@ -1078,3 +1078,39 @@ that new transfers cannot start immediately afterward.
 
 Individual recording eligibility, source stability and
 operational orchestration remain necessary.
+
+## Archive source verification gate
+
+The source verification gate combines ingestion database
+identity, operational log readiness, current recording
+eligibility and verified SHA-256 content identity.
+
+Readiness and recording eligibility are checked again
+after hashing. Changes in ingestion evidence, SQLite
+data version or physical recording identity prevent
+a READY result.
+
+Uncertain or conflicting recordings require review.
+Unavailable or changing evidence delays processing.
+
+### Bench validation — 2026-12-29
+
+- Archive source gate tests: 28 passed.
+- Full regression suite: 1191 passed.
+- Real qualified recording samples: 3.
+- READY results: 3.
+- Real uncertain recording samples: 3.
+- REVIEW results: 3.
+- Independent SHA-256 verification: passed.
+- Original recordings preserved.
+- Ingestion database access: read-only.
+- Archive writes: 0.
+- Total integration duration: 2.137 seconds.
+- Command wall-clock duration: 2.243 seconds.
+
+Source verification is a point-in-time assessment.
+A READY result does not independently authorize
+file deletion or establish permanent source stability.
+
+Catalog preparation and protected archive execution
+remain pending.
