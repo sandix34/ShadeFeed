@@ -1408,3 +1408,36 @@ retry timestamps and a simulated destination identity.
 
 Automatic discovery of new recordings, periodic service
 execution and physical SSD acceptance remain pending.
+
+## Automatic recording discovery
+
+The discovery module identifies eligible incoming recordings
+without modifying the ingestion database or storage catalog.
+
+Existing archive reservations are excluded from new work.
+Operations requiring updated qualification linkage receive
+priority. Candidate selection is bounded and deterministic.
+
+Physical recording snapshots, source identity and ingestion
+readiness are verified before returning selected candidates.
+
+### Bench validation — 2026-12-29
+
+- Discovery unit tests: 28 passed.
+- Full regression suite: 1430 passed.
+- Discovery passes: 2.
+- Prepared archive operations: 3.
+- Duplicate selections: 0.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Original recording snapshots unchanged.
+- Ingestion database access: read-only.
+- Archive file writes: 0.
+- Total integration duration: 0.859 seconds.
+- Command wall-clock duration: 1.040 seconds.
+
+The integration benchmark used real incoming recordings,
+a temporary catalog and a simulated destination identity.
+
+Automatic batch preparation and coordinated storage
+service execution remain pending.

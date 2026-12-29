@@ -433,3 +433,13 @@ progress, volume unavailability, cycle locking, stale
 observations, clock changes and time-budget enforcement.
 
 Full regression suite: 1402 tests passed on Noctua.
+
+### Automatic archive discovery tests
+
+test_archive_discovery.py contains 28 tests covering
+bounded candidate selection, existing reservations,
+qualification refresh, inconsistent catalog evidence,
+ingestion readiness, source identity, recording changes
+and read-only catalog access.
+
+Full regression suite: 1430 tests passed on Noctua.
