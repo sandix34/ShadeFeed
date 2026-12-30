@@ -25,7 +25,7 @@ Track operator work sessions separately from technical decisions and unattended 
 | 2026-12-28 | 19:32:41 | 19:43:39 | 10 min 58 s (elapsed technical checkpoint) | Operational ingestion readiness |
 | 2026-12-29 | 16:28:48 | 17:08:30 | 39 min 42 s (elapsed technical checkpoint) | Archive source verification, preparation and execution |
 
-**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = 12 h 59 min 01 s through 23 December; plus 54 min 18 s on 27 December = 13 h 53 min 19 s through 27 December; plus 34 min on 28 December = 14 h 27 min 19 s through the first 28 December session; plus at least 30 min 37 s in the second session = 14 h 57 min 56 s through the second session; plus 53 min 21 s in the third session = 15 h 51 min 17 s through the third session; plus 43 min 16 s in the fourth session = 16 h 34 min 33 s through the fourth session; plus 36 min in the fifth session = 17 h 10 min 33 s; plus 30 min 34 s in the sixth session = 17 h 41 min 07 s through the sixth session; plus 10 min 58 s in the seventh session = 17 h 52 min 05 s through 28 December; plus 39 min 42 s on 29 December = **18 h 31 min 47 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
+**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = 12 h 59 min 01 s through 23 December; plus 54 min 18 s on 27 December = 13 h 53 min 19 s through 27 December; plus 34 min on 28 December = 14 h 27 min 19 s through the first 28 December session; plus at least 30 min 37 s in the second session = 14 h 57 min 56 s through the second session; plus 53 min 21 s in the third session = 15 h 51 min 17 s through the third session; plus 43 min 16 s in the fourth session = 16 h 34 min 33 s through the fourth session; plus 36 min in the fifth session = 17 h 10 min 33 s; plus 30 min 34 s in the sixth session = 17 h 41 min 07 s through the sixth session; plus 10 min 58 s in the seventh session = 17 h 52 min 05 s through 28 December; plus 39 min 42 s on 29 December = 18 h 31 min 47 s; plus 1 h 03 min 43 s reconstructed on 29 December = 19 h 35 min 30 s; plus 34 min 55 s in the first 30 December session = 20 h 10 min 25 s; plus 2 h 00 min 20 s in the second session = **22 h 10 min 45 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
 
 Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured. On 20 December, retrieved conversation timestamps bound the first block at 13:15:08–15:28:38 CET and the second block from 15:39:17 CET to at least 17:21:20 CET (last retrieved assistant message before the operator confirmed the final pushes and ended the session). The explicit 10 min 39 s break is excluded; other idle intervals were not measured. The final confirmation time was not available precisely, so the second block and cumulative total are lower-bound conversation reconstructions, not stopwatch measurements. The earlier approximately 15:29 estimate is superseded by the retrieved pause timestamp.
 
@@ -329,3 +329,44 @@ Physical SSD acceptance and endurance testing remain pending.
 **Next:** Bounded operational archive scheduling, persistent
 service configuration, physical SSD acceptance and controlled
 hardware interruption testing.
+
+## 2026-12-29 — Archive scheduling continuation
+
+- Reconstructed interval: 17:08:30–18:12:13 CET.
+- Elapsed interval: 1 h 03 min 43 s.
+- End bounded by GitHub commit 1053345.
+- Implemented prioritized archive queue and optimized queries.
+- Implemented persistent retry state and bounded scheduling.
+- Implemented bounded archive discovery.
+- Original recordings and operational ingestion preserved.
+
+## 2026-12-30 — First storage session
+
+- Recorded timestamps: 13:29:19–14:04:14 CET.
+- Elapsed interval: 34 min 55 s.
+- Implemented fair candidate rotation, backlog protection
+  and coordinated storage orchestration.
+- Validated integrated execution on real recordings.
+- Physical SSD and USB adapter ordered.
+
+## 2026-12-30 — Durable archive cleanup
+
+- Recorded timestamps: 14:16:53–16:17:13 CET.
+- Elapsed interval: 2 h 00 min 20 s.
+- Implemented persistent discovery continuation.
+- Implemented transactional archive cleanup authorization,
+  verified removal and recoverable cleanup execution.
+- Implemented bounded rotating cleanup selection.
+- Migrated catalog schema from version 5 to version 8
+  through successive validated migrations.
+- Full regression: 1759 automated tests passed on Noctua.
+- Cleanup execution benchmark: 3.575 seconds.
+- Cleanup queue: 5000 operations, 0.119 seconds median.
+- Original recordings and historical evidence preserved.
+- SQLite integrity verified; no foreign key violations.
+
+**Next:** Persistent cleanup cursor access, cleanup cycle
+integration, operational service configuration and physical
+SSD acceptance.
+
+**Cumulative documented work time: 22 h 10 min 45 s.**
