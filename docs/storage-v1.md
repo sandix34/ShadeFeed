@@ -1636,3 +1636,31 @@ archival or qualification evidence.
 
 Cursor persistence and orchestration integration
 remain to be implemented.
+
+## Transactional discovery cursor persistence
+
+The discovery store restores and persists continuation
+cursors through independent SQLite transactions.
+
+Cursor updates use compare-and-set semantics to reject
+stale observations and provide idempotent retries.
+
+Cursor rotation may legitimately return to an earlier
+selection position. Cursor persistence does not authorize
+archival or deletion of recordings.
+
+### Bench validation — 2026-12-30
+
+- Dedicated discovery store tests: 29 passed.
+- Independent Python processes: 2.
+- Persistent cursor rows: 1.
+- Final cursor preserved.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Original recordings unchanged.
+- Archive file writes: 0.
+- Total benchmark duration: 0.304 seconds.
+- Command wall-clock duration: 0.365 seconds.
+
+Persistent cursor integration into the storage
+orchestrator remains pending.

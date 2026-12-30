@@ -498,3 +498,10 @@ validation constraints and catalog integrity.
 
 Historical migration tests were adapted for schema
 version 6 without removing previous migration coverage.
+
+### Discovery cursor persistence tests
+
+test_archive_discovery_store.py contains 29 tests
+covering cursor creation, restoration, updates,
+scope isolation, concurrent conflicts, idempotency,
+read-only access, validation and transaction rollback.
