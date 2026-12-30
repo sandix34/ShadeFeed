@@ -512,3 +512,10 @@ The storage orchestrator suite now contains 48 tests,
 including 15 additional tests for automatic cursor
 restoration, progress persistence, manual mode,
 shared locking and persistence failure handling.
+
+### Archive cleanup policy tests
+
+test_archive_cleanup_policy.py contains 27 tests
+covering authorization, verified link removal,
+unexpected absence, content corruption, location
+identity conflicts and completed cleanup verification.

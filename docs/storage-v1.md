@@ -1693,3 +1693,33 @@ Manual cursor mode remains available for isolated tests.
 
 The destination volume was simulated in an isolated
 temporary directory. Physical SSD validation is pending.
+
+## Archive cleanup decision policy
+
+Temporary archive hard links reference the same inode
+as the published recording.
+
+Removing the temporary link changes the inode ctime
+without changing the recording content or mtime.
+
+Cleanup requires a verified registered archive, a valid
+publication event and an explicit authorization.
+
+An absent temporary link without prior authorization
+requires manual review.
+
+### Bench validation — 2026-12-30
+
+- Dedicated cleanup policy tests: 27 passed.
+- Physical cleanup decisions validated: 5.
+- Final archive link count: 1.
+- Independent archive SHA-256 verification: passed.
+- Original recording unchanged.
+- Actual volume protection unchanged.
+- Operational catalog writes: 0.
+- Total policy benchmark duration: 1.726 seconds.
+- Command wall-clock duration: 1.903 seconds.
+
+Cleanup authorization was simulated in memory.
+Persistent authorization and physical cleanup execution
+remain to be implemented.

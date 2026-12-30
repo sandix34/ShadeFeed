@@ -490,3 +490,20 @@ subsequent recovery.
 progress and completed two real recording archives.
 Original recordings and physical volume protection
 remained unchanged.
+
+## 2026-12-30 — Conservative temporary-link cleanup
+
+**Decision:** Separate cleanup authorization, physical
+link removal and durable completion verification.
+
+**Safety:** Require an independently registered archive
+with matching physical content and publication evidence.
+Never treat an unauthorized missing temporary link as
+successful cleanup.
+
+**Evidence:** Five physical cleanup decisions passed.
+Hard-link removal preserved recording content and inode
+while changing ctime. Original recordings were preserved.
+
+**Open:** Persistent cleanup authorization, completion
+evidence and recovery after interruption.
