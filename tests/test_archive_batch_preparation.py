@@ -607,6 +607,163 @@ class ArchiveBatchPreparationTests(unittest.TestCase):
 
         self.discovery.assert_not_called()
 
+    def test_new_operation_limit_forwarded(self):
+
+        self.run_batch(
+            max_operations=3,
+            max_new_operations=1,
+        )
+
+        self.assertEqual(
+            self.discovery.call_args.kwargs["new_limit"],
+            1,
+        )
+
+    def test_full_queue_allows_refresh_only(self):
+
+        self.candidates = (
+            replace(
+                self.candidates[0],
+                state=DiscoveryItemState.REFRESH,
+            ),
+        )
+
+        result = self.run_batch(max_new_operations=0)
+
+        self.assertEqual(result.prepared_count, 1)
+
+        self.assertFalse(
+            self.preparation.call_args.kwargs[
+                "allow_new_reservation"
+            ]
+        )
+
+    def test_new_candidate_can_create_reservation(self):
+
+        result = self.run_batch(
+            max_operations=1,
+            max_new_operations=1,
+        )
+
+        self.assertEqual(result.prepared_count, 1)
+
+        self.assertTrue(
+            self.preparation.call_args.kwargs[
+                "allow_new_reservation"
+            ]
+        )
+
+    def test_excess_new_candidates_stop_batch(self):
+
+        result = self.run_batch(
+            max_operations=3,
+            max_new_operations=1,
+        )
+
+        self.assertEqual(
+            result.state,
+            ArchiveBatchState.STOPPED,
+        )
+
+        self.preparation.assert_not_called()
+
+    def test_duplicate_candidates_stop_batch(self):
+
+        self.candidates = (
+            self.candidates[0],
+            self.candidates[0],
+        )
+
+        result = self.run_batch()
+
+        self.assertEqual(
+            result.state,
+            ArchiveBatchState.STOPPED,
+        )
+
+        self.preparation.assert_not_called()
+
+    def test_ineligible_candidate_stops_batch(self):
+
+        self.candidates = (
+            replace(
+                self.candidates[0],
+                state=DiscoveryItemState.RESERVED,
+            ),
+        )
+
+        result = self.run_batch()
+
+        self.assertEqual(
+            result.state,
+            ArchiveBatchState.STOPPED,
+        )
+
+        self.preparation.assert_not_called()
+
+    def test_excess_total_candidates_stop_batch(self):
+
+        self.discovery.side_effect = None
+
+        self.discovery.return_value = ArchiveDiscoveryReport(
+            state=DiscoveryState.READY,
+            reason="Excess candidates",
+            selected=tuple(
+                replace(
+                    candidate,
+                    state=DiscoveryItemState.REFRESH,
+                )
+                for candidate in self.candidates
+            ),
+        )
+
+        result = self.run_batch(max_operations=2)
+
+        self.assertEqual(
+            result.state,
+            ArchiveBatchState.STOPPED,
+        )
+
+        self.preparation.assert_not_called()
+
+    def test_invalid_new_operation_limits(self):
+
+        for value in (-1, 4, True, 1.5):
+
+            with self.subTest(value=value):
+
+                with self.assertRaises(ValueError):
+
+                    self.run_batch(
+                        max_operations=3,
+                        max_new_operations=value,
+                    )
+
+    def test_mixed_refresh_and_new_within_limit(self):
+
+        self.candidates = (
+            replace(
+                self.candidates[0],
+                state=DiscoveryItemState.REFRESH,
+            ),
+            self.candidates[1],
+        )
+
+        result = self.run_batch(
+            max_operations=2,
+            max_new_operations=1,
+        )
+
+        self.assertEqual(result.prepared_count, 2)
+
+        self.assertEqual(
+            [
+                call.kwargs["allow_new_reservation"]
+                for call in self.preparation.call_args_list
+            ],
+            [False, True],
+        )
+
     def test_catalog_integrity_preserved(self):
 
         self.run_batch()

@@ -466,3 +466,15 @@ including 8 additional cursor propagation and
 progress preservation tests.
 
 Full regression suite: 1475 tests passed on Noctua.
+
+### Archive backlog protection tests
+
+The individual preparation suite now contains 35 tests.
+The discovery suite now contains 45 tests.
+The batch preparation suite now contains 41 tests.
+
+Additional tests cover independent reservation limits,
+refresh-only processing, duplicate selection rejection
+and protection against invalid backlog expansion.
+
+Full regression suite: 1494 tests passed on Noctua.

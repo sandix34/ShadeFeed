@@ -1518,3 +1518,43 @@ monopolizing bounded preparation cycles.
 The cursor is currently maintained by the caller.
 Persistent cursor restoration across service restarts
 remains pending.
+
+## Archive backlog protection
+
+Candidate discovery distinguishes new archive
+reservations from qualification refresh work.
+
+Separate limits control total selected work and
+new reservations. Existing reservations can be
+refreshed even when no new reservations are allowed.
+
+Batch preparation rejects inconsistent selection
+limits, duplicate candidates and ineligible candidates.
+
+### Bench validation — 2026-12-30
+
+- Additional archive preparation tests: 3 passed.
+- Additional discovery tests: 7 passed.
+- Additional batch preparation tests: 9 passed.
+- Full regression suite: 1494 passed.
+- Initial simulated backlog limit: 3 operations.
+- Qualification refresh at full backlog: passed.
+- Original archive operation identity preserved.
+- Additional reservations at full backlog: prevented.
+- Increased backlog limit: 5 operations.
+- Final pending archive operations: 5.
+- Duplicate reservations: 0.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Original recordings unchanged.
+- Ingestion database access: read-only.
+- Archive file writes: 0.
+- Total integration duration: 0.744 seconds.
+- Command wall-clock duration: 0.954 seconds.
+
+The integration benchmark used real recordings
+and a temporary catalog with a deliberately
+incomplete archive reservation.
+
+Operational backlog limits will be coordinated
+by the storage orchestration cycle.

@@ -240,6 +240,7 @@ def prepare_archive_operation(
     ftp_directory=DEFAULT_FTP_DIRECTORY,
     ftp_username=DEFAULT_FTP_USERNAME,
     expected_snapshot=None,
+    allow_new_reservation=True,
 ):
     """Reserve an archive operation without writing archive files."""
 
@@ -250,6 +251,9 @@ def prepare_archive_operation(
         and not isinstance(expected_snapshot, FileSnapshot)
     ):
         raise ValueError("Invalid expected snapshot")
+
+    if type(allow_new_reservation) is not bool:
+        raise ValueError("Invalid reservation policy")
 
     path = Path(path)
     root = Path(incoming_root)
@@ -449,6 +453,13 @@ def prepare_archive_operation(
         ).fetchone()
 
         if existing is None:
+
+            if not allow_new_reservation:
+
+                return result(
+                    ArchivePreparationState.WAIT,
+                    "Existing archive reservation unavailable",
+                )
 
             stable_name = json.dumps(
                 [

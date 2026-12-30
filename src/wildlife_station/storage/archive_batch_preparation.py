@@ -17,6 +17,7 @@ from .archive_discovery import (
     ArchiveDiscoveryCursor,
     ArchiveDiscoveryReport,
     DiscoveryState,
+    DiscoveryItemState,
     discover_archive_candidates,
 )
 
@@ -110,6 +111,7 @@ def prepare_archive_batch(
     max_duration_seconds=15,
     monotonic=time.monotonic,
     after=None,
+    max_new_operations=None,
 ):
     """Discover and prepare bounded work without archive file writes."""
 
@@ -133,6 +135,15 @@ def prepare_archive_batch(
     ):
         raise ValueError("Invalid preparation cursor")
 
+    if max_new_operations is None:
+        max_new_operations = max_operations
+
+    if (
+        type(max_new_operations) is not int
+        or not 0 <= max_new_operations <= max_operations
+    ):
+        raise ValueError("Invalid new operation limit")
+
     started = monotonic()
 
     attempts = []
@@ -152,6 +163,7 @@ def prepare_archive_batch(
         binding,
         limit=max_operations,
         after=after,
+        new_limit=max_new_operations,
         **options,
     )
 
@@ -192,6 +204,29 @@ def prepare_archive_batch(
             "No eligible preparation candidates",
         )
 
+    new_candidates = sum(
+        item.state == DiscoveryItemState.NEW
+        for item in discovery.selected
+    )
+
+    if (
+        len(discovery.selected) > max_operations
+        or new_candidates > max_new_operations
+        or len({item.path for item in discovery.selected})
+        != len(discovery.selected)
+        or any(
+            item.state not in (
+                DiscoveryItemState.NEW,
+                DiscoveryItemState.REFRESH,
+            )
+            for item in discovery.selected
+        )
+    ):
+        return result(
+            ArchiveBatchState.STOPPED,
+            "Discovery selection violates preparation limits",
+        )
+
     for candidate in discovery.selected:
 
         if monotonic() - started >= max_duration_seconds:
@@ -213,6 +248,9 @@ def prepare_archive_batch(
             binding,
             candidate.path,
             expected_snapshot=candidate.snapshot,
+            allow_new_reservation=(
+                candidate.state == DiscoveryItemState.NEW
+            ),
             **options,
         )
 

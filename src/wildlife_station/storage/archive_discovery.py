@@ -426,6 +426,7 @@ def discover_archive_candidates(
     ftp_username=DEFAULT_FTP_USERNAME,
     limit=5,
     after=None,
+    new_limit=None,
 ):
     """Select bounded preparation work without modifying stored data."""
 
@@ -433,6 +434,15 @@ def discover_archive_candidates(
 
     if type(limit) is not int or not 1 <= limit <= 1000:
         raise ValueError("Invalid discovery limit")
+
+    if new_limit is None:
+        new_limit = limit
+
+    if (
+        type(new_limit) is not int
+        or not 0 <= new_limit <= limit
+    ):
+        raise ValueError("Invalid new candidate limit")
 
     for value in (
         source_volume_id,
@@ -492,6 +502,25 @@ def discover_archive_candidates(
             ]
 
             selected = later + earlier
+
+        bounded = []
+        new_selected = 0
+
+        for item in selected:
+
+            if item.state == DiscoveryItemState.NEW:
+
+                if new_selected >= new_limit:
+                    continue
+
+                new_selected += 1
+
+            bounded.append(item)
+
+            if len(bounded) >= limit:
+                break
+
+        selected = bounded
 
         def count(status):
 

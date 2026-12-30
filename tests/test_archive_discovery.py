@@ -478,6 +478,87 @@ class ArchiveDiscoveryTests(unittest.TestCase):
 
             ArchiveDiscoveryCursor.from_item(candidate)
 
+    def test_new_candidate_limit(self):
+
+        result = self.discover(limit=3, new_limit=1)
+
+        self.assertEqual(result.new_count, 3)
+        self.assertEqual(len(result.selected), 1)
+
+    def test_zero_new_limit_excludes_new_candidates(self):
+
+        result = self.discover(limit=3, new_limit=0)
+
+        self.assertTrue(result.ready)
+        self.assertEqual(result.new_count, 3)
+        self.assertEqual(result.selected, ())
+
+    def test_zero_new_limit_allows_refresh(self):
+
+        self.register(self.paths[-1], linked=False)
+
+        result = self.discover(limit=3, new_limit=0)
+
+        self.assertEqual(len(result.selected), 1)
+        self.assertEqual(
+            result.selected[0].state,
+            DiscoveryItemState.REFRESH,
+        )
+
+    def test_new_limit_does_not_count_refresh(self):
+
+        self.register(self.paths[-1], linked=False)
+
+        result = self.discover(limit=3, new_limit=1)
+
+        self.assertEqual(
+            [item.state for item in result.selected],
+            [
+                DiscoveryItemState.REFRESH,
+                DiscoveryItemState.NEW,
+            ],
+        )
+
+    def test_rotation_skips_new_candidates_when_full(self):
+
+        self.register(self.paths[-1], linked=False)
+
+        initial = self.discover()
+
+        cursor = ArchiveDiscoveryCursor.from_item(
+            initial.selected[1]
+        )
+
+        result = self.discover(
+            limit=3,
+            new_limit=0,
+            after=cursor,
+        )
+
+        self.assertEqual(len(result.selected), 1)
+        self.assertEqual(result.selected[0].path, self.paths[-1])
+
+    def test_refresh_selection_obeys_total_limit(self):
+
+        for path in self.paths:
+
+            self.register(path, linked=False)
+
+        result = self.discover(limit=2, new_limit=0)
+
+        self.assertEqual(result.refresh_count, 3)
+        self.assertEqual(len(result.selected), 2)
+
+    def test_invalid_new_candidate_limits(self):
+
+        for value in (-1, 4, True, 1.5):
+
+            with self.subTest(value=value):
+
+                with self.assertRaises(ValueError):
+
+                    self.discover(limit=3, new_limit=value)
+
     def test_reserved_recording_is_excluded(self):
 
         self.register(self.paths[0])

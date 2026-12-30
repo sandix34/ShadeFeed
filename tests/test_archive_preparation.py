@@ -308,6 +308,42 @@ class ArchivePreparationTests(unittest.TestCase):
 
         self.assert_empty()
 
+    def test_existing_reservation_can_be_refreshed(self):
+
+        first = self.prepare()
+
+        second = self.prepare(
+            allow_new_reservation=False
+        )
+
+        self.assertTrue(second.prepared)
+        self.assertEqual(first.record, second.record)
+        self.assertEqual(self.counts(), (1, 1, 1, 1, 1, 1))
+
+    def test_refresh_only_does_not_create_reservation(self):
+
+        result = self.prepare(
+            allow_new_reservation=False
+        )
+
+        self.assertEqual(
+            result.state,
+            ArchivePreparationState.WAIT,
+        )
+
+        self.assertEqual(
+            self.counts(),
+            (1, 1, 1, 1, 0, 0),
+        )
+
+    def test_invalid_reservation_policy_rejected(self):
+
+        with self.assertRaises(ValueError):
+
+            self.prepare(allow_new_reservation=1)
+
+        self.assert_empty()
+
     def test_original_recording_preserved(self):
 
         self.prepare()
