@@ -1664,3 +1664,32 @@ archival or deletion of recordings.
 
 Persistent cursor integration into the storage
 orchestrator remains pending.
+
+## Persistent cursor orchestration
+
+The storage orchestrator restores discovery continuation
+state by default and persists verified batch progress
+under the shared catalog lock.
+
+Cursor persistence failures stop the current cycle.
+Previously committed archive operations remain recoverable.
+
+Manual cursor mode remains available for isolated tests.
+
+### Bench validation — 2026-12-30
+
+- Storage orchestrator tests: 48 passed.
+- Additional persistence integration tests: 15 passed.
+- Coordinated cycles with catalog reopening: 4.
+- Completed real recording archives: 2.
+- Persistent cursor restoration: passed.
+- Independent archive SHA-256 verification: passed.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Original recordings unchanged.
+- Actual volume protection unchanged.
+- Total benchmark duration: 2.414 seconds.
+- Command wall-clock duration: 2.657 seconds.
+
+The destination volume was simulated in an isolated
+temporary directory. Physical SSD validation is pending.

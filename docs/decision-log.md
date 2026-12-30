@@ -472,3 +472,21 @@ recordings.
 
 **Open:** Transactional cursor persistence and
 coordinated restart recovery.
+
+## 2026-12-30 — Automatic cursor persistence
+
+**Decision:** Restore and save discovery continuation
+inside coordinated storage cycles.
+
+**Safety:** Use the shared catalog lock, transactional
+compare-and-set persistence and attempted-candidate
+verification before advancing the cursor.
+
+**Failure handling:** Stop the cycle when persistence
+cannot be verified. Retain committed archive work for
+subsequent recovery.
+
+**Evidence:** Four integrated cycles restored persistent
+progress and completed two real recording archives.
+Original recordings and physical volume protection
+remained unchanged.

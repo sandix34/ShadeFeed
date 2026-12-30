@@ -7,6 +7,7 @@ import unittest
 
 from dataclasses import replace
 from pathlib import Path
+from uuid import uuid4
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -92,7 +93,9 @@ class StorageOrchestratorTests(unittest.TestCase):
             "archive-uuid",
         )
 
-        self.binding = object()
+        self.binding = SimpleNamespace(
+            source_id=str(uuid4()),
+        )
 
         self.spec = VolumeSpec(
             self.destination,
@@ -622,7 +625,10 @@ class StorageOrchestratorTests(unittest.TestCase):
             next_cursor=following,
         )
 
-        result = self.run_cycle(after=previous)
+        result = self.run_cycle(
+            after=previous,
+            persist_cursor=False,
+        )
 
         self.assertEqual(
             self.preparer.call_args.kwargs["after"],
@@ -642,7 +648,10 @@ class StorageOrchestratorTests(unittest.TestCase):
             "Volume absent",
         )
 
-        result = self.run_cycle(after=cursor)
+        result = self.run_cycle(
+            after=cursor,
+            persist_cursor=False,
+        )
 
         self.assertEqual(result.next_cursor, cursor)
 
@@ -802,6 +811,391 @@ class StorageOrchestratorTests(unittest.TestCase):
         )
 
         self.assertFalse(self.db.in_transaction)
+
+
+    def cursor(self, name, timestamp=1000):
+
+        return ArchiveDiscoveryCursor(
+            1, timestamp, self.incoming / name
+        )
+
+    def scope(self):
+
+        return module.ArchiveDiscoveryScope(
+            source_id=self.binding.source_id,
+            source_volume_id="incoming",
+            destination_volume_id="archive",
+            camera_id="umbra",
+            incoming_root=self.incoming,
+        )
+
+    def persisted_cursor(self):
+
+        return module.load_archive_discovery_cursor(
+            self.db, self.scope()
+        )
+
+    def seed_cursor(self, cursor):
+
+        module.save_archive_discovery_cursor(
+            self.db,
+            self.scope(),
+            cursor,
+            expected_cursor=None,
+        )
+
+    def progress(
+        self, cursor, state=ArchiveBatchState.FINISHED
+    ):
+
+        from wildlife_station.ingestion.file_snapshot import (
+            FileSnapshot,
+        )
+
+        from wildlife_station.storage.archive_discovery import (
+            ArchiveDiscoveryItem,
+            DiscoveryItemState,
+        )
+
+        from wildlife_station.storage.archive_batch_preparation import (
+            ArchiveBatchAttempt,
+        )
+
+        from wildlife_station.storage.archive_preparation import (
+            ArchivePreparation,
+            ArchivePreparationState,
+        )
+
+        candidate = ArchiveDiscoveryItem(
+            path=cursor.path,
+            snapshot=FileSnapshot(
+                1, 1, 100,
+                cursor.mtime_ns,
+                cursor.mtime_ns,
+            ),
+            state=DiscoveryItemState.NEW,
+            reason="Synthetic candidate",
+        )
+
+        attempt = ArchiveBatchAttempt(
+            candidate=candidate,
+            preparation=ArchivePreparation(
+                path=cursor.path,
+                state=ArchivePreparationState.WAIT,
+                reason="Synthetic attempted work",
+            ),
+        )
+
+        return replace(
+            self.batch_report,
+            state=state,
+            attempts=(attempt,),
+            discovery=replace(
+                self.batch_report.discovery,
+                selected=(candidate,),
+                new_count=1,
+            ),
+            next_cursor=cursor,
+        )
+
+    def test_persistent_cursor_created_automatically(self):
+
+        cursor = self.cursor("first.mp4")
+
+        self.preparer.return_value = self.progress(cursor)
+
+        result = self.run_cycle()
+
+        self.assertEqual(result.state, StorageCycleState.FINISHED)
+
+        self.assertEqual(
+            result.cursor_write,
+            module.DiscoveryCursorWriteStatus.CREATED,
+        )
+
+        self.assertEqual(result.next_cursor, cursor)
+        self.assertEqual(self.persisted_cursor(), cursor)
+
+    def test_cursor_restored_after_catalog_reopen(self):
+
+        from contextlib import closing
+
+        cursor = self.cursor("first.mp4")
+
+        self.seed_cursor(cursor)
+
+        self.preparer.return_value = replace(
+            self.batch_report,
+            next_cursor=cursor,
+        )
+
+        previous_connection = self.db
+
+        with closing(connect_catalog(self.root / "catalog.db")) as db:
+
+            self.db = db
+
+            try:
+
+                result = self.run_cycle()
+
+            finally:
+
+                self.db = previous_connection
+
+        self.assertEqual(result.restored_cursor, cursor)
+        self.assertEqual(result.next_cursor, cursor)
+
+        self.assertEqual(
+            self.preparer.call_args.kwargs["after"],
+            cursor,
+        )
+
+        self.assertIsNone(result.cursor_write)
+
+    def test_persistent_cursor_updated(self):
+
+        first = self.cursor("first.mp4")
+        second = self.cursor("second.mp4", 2000)
+
+        self.seed_cursor(first)
+        self.preparer.return_value = self.progress(second)
+
+        result = self.run_cycle()
+
+        self.assertEqual(result.restored_cursor, first)
+        self.assertEqual(result.next_cursor, second)
+
+        self.assertEqual(
+            result.cursor_write,
+            module.DiscoveryCursorWriteStatus.UPDATED,
+        )
+
+        self.assertEqual(self.persisted_cursor(), second)
+
+    def test_idle_cycle_does_not_create_cursor(self):
+
+        changes = self.db.total_changes
+
+        result = self.run_cycle()
+
+        self.assertIsNone(result.next_cursor)
+        self.assertIsNone(result.cursor_write)
+        self.assertIsNone(self.persisted_cursor())
+
+        self.assertEqual(self.db.total_changes, changes)
+
+    def test_idle_cycle_preserves_existing_cursor(self):
+
+        cursor = self.cursor("first.mp4")
+
+        self.seed_cursor(cursor)
+
+        self.preparer.return_value = replace(
+            self.batch_report,
+            next_cursor=cursor,
+        )
+
+        changes = self.db.total_changes
+
+        result = self.run_cycle()
+
+        self.assertEqual(result.next_cursor, cursor)
+        self.assertIsNone(result.cursor_write)
+
+        self.assertEqual(self.db.total_changes, changes)
+
+    def test_cursor_load_failure_prevents_work(self):
+
+        self.queue.return_value = self.make_queue(pending=1)
+
+        with patch.object(
+            module,
+            "load_archive_discovery_cursor",
+            side_effect=module.ArchiveDiscoveryStoreError(
+                "Simulated cursor load failure"
+            ),
+        ):
+
+            result = self.run_cycle()
+
+        self.assertEqual(result.state, StorageCycleState.STOPPED)
+        self.executor.assert_not_called()
+        self.preparer.assert_not_called()
+
+    def test_cursor_save_failure_preserves_previous_state(self):
+
+        first = self.cursor("first.mp4")
+        second = self.cursor("second.mp4", 2000)
+
+        self.seed_cursor(first)
+        self.preparer.return_value = self.progress(second)
+
+        with patch.object(
+            module,
+            "save_archive_discovery_cursor",
+            side_effect=module.ArchiveDiscoveryStoreError(
+                "Simulated cursor save failure"
+            ),
+        ):
+
+            result = self.run_cycle()
+
+        self.assertEqual(result.state, StorageCycleState.STOPPED)
+        self.assertEqual(result.next_cursor, first)
+        self.assertEqual(self.persisted_cursor(), first)
+        self.assertIsNone(result.cursor_write)
+
+    def test_cursor_saved_after_partial_batch(self):
+
+        cursor = self.cursor("first.mp4")
+
+        self.preparer.return_value = self.progress(
+            cursor, state=ArchiveBatchState.STOPPED
+        )
+
+        result = self.run_cycle()
+
+        self.assertEqual(result.state, StorageCycleState.STOPPED)
+        self.assertEqual(self.persisted_cursor(), cursor)
+
+    def test_cursor_cannot_advance_without_attempt(self):
+
+        cursor = self.cursor("first.mp4")
+
+        self.preparer.return_value = replace(
+            self.batch_report,
+            next_cursor=cursor,
+        )
+
+        result = self.run_cycle()
+
+        self.assertEqual(result.state, StorageCycleState.STOPPED)
+        self.assertIsNone(self.persisted_cursor())
+
+    def test_inconsistent_progress_rejected(self):
+
+        first = self.cursor("first.mp4")
+        second = self.cursor("second.mp4", 2000)
+
+        self.preparer.return_value = replace(
+            self.progress(first),
+            next_cursor=second,
+        )
+
+        result = self.run_cycle()
+
+        self.assertEqual(result.state, StorageCycleState.STOPPED)
+        self.assertIsNone(self.persisted_cursor())
+
+    def test_unavailable_volume_prevents_cursor_access(self):
+
+        self.volume.return_value = VolumeReport(
+            VolumeState.NOT_MOUNTED,
+            "Volume absent",
+        )
+
+        with patch.object(
+            module, "load_archive_discovery_cursor"
+        ) as restore:
+
+            result = self.run_cycle()
+
+        self.assertEqual(
+            result.state, StorageCycleState.UNAVAILABLE
+        )
+
+        restore.assert_not_called()
+
+    def test_backlog_violation_prevents_cursor_save(self):
+
+        cursor = self.cursor("first.mp4")
+
+        self.preparer.return_value = self.progress(cursor)
+
+        self.queue.side_effect = (
+            self.make_queue(),
+            self.make_queue(),
+            self.make_queue(pending=6),
+        )
+
+        result = self.run_cycle()
+
+        self.assertEqual(result.state, StorageCycleState.STOPPED)
+        self.assertIsNone(self.persisted_cursor())
+
+    def test_manual_mode_does_not_write_persistent_cursor(self):
+
+        first = self.cursor("first.mp4")
+        second = self.cursor("second.mp4", 2000)
+
+        self.preparer.return_value = self.progress(second)
+
+        result = self.run_cycle(
+            after=first, persist_cursor=False
+        )
+
+        self.assertEqual(result.next_cursor, second)
+        self.assertIsNone(self.persisted_cursor())
+
+    def test_explicit_and_persistent_cursor_modes_conflict(self):
+
+        with self.assertRaises(ValueError):
+
+            self.run_cycle(after=self.cursor("first.mp4"))
+
+    def test_cursor_access_uses_shared_catalog_lock(self):
+
+        cursor = self.cursor("first.mp4")
+
+        self.preparer.return_value = self.progress(cursor)
+
+        original_load = module.load_archive_discovery_cursor
+        original_save = module.save_archive_discovery_cursor
+
+        def assert_locked():
+
+            fd = os.open(
+                self.root, os.O_RDONLY | os.O_DIRECTORY
+            )
+
+            try:
+
+                with self.assertRaises(BlockingIOError):
+
+                    fcntl.flock(
+                        fd, fcntl.LOCK_EX | fcntl.LOCK_NB
+                    )
+
+            finally:
+
+                os.close(fd)
+
+        def restore(*args, **kwargs):
+
+            assert_locked()
+            return original_load(*args, **kwargs)
+
+        def save(*args, **kwargs):
+
+            assert_locked()
+            return original_save(*args, **kwargs)
+
+        with patch.object(
+            module, "load_archive_discovery_cursor",
+            side_effect=restore,
+        ), patch.object(
+            module, "save_archive_discovery_cursor",
+            side_effect=save,
+        ):
+
+            result = self.run_cycle()
+
+        self.assertEqual(
+            result.state, StorageCycleState.FINISHED
+        )
+
+        self.assertEqual(self.persisted_cursor(), cursor)
 
 
 if __name__ == "__main__":

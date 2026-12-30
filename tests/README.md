@@ -505,3 +505,10 @@ test_archive_discovery_store.py contains 29 tests
 covering cursor creation, restoration, updates,
 scope isolation, concurrent conflicts, idempotency,
 read-only access, validation and transaction rollback.
+
+### Persistent orchestration tests
+
+The storage orchestrator suite now contains 48 tests,
+including 15 additional tests for automatic cursor
+restoration, progress persistence, manual mode,
+shared locking and persistence failure handling.

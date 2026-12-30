@@ -22,6 +22,14 @@ from .archive_batch_preparation import (
 
 from .archive_discovery import ArchiveDiscoveryCursor
 
+from .archive_discovery_store import (
+    ArchiveDiscoveryScope,
+    ArchiveDiscoveryStoreError,
+    DiscoveryCursorWriteStatus,
+    load_archive_discovery_cursor,
+    save_archive_discovery_cursor,
+)
+
 from .archive_preparation import (
     ArchivePreparationError,
     _check_catalog,
@@ -111,6 +119,8 @@ class StorageCycleReport:
     new_reservation_limit: int | None
     next_cursor: ArchiveDiscoveryCursor | None
     duration_seconds: float
+    restored_cursor: ArchiveDiscoveryCursor | None = None
+    cursor_write: DiscoveryCursorWriteStatus | None = None
 
     @property
     def executed_count(self):
@@ -146,6 +156,7 @@ def run_storage_cycle(
     ftp_directory=DEFAULT_FTP_DIRECTORY,
     ftp_username=DEFAULT_FTP_USERNAME,
     after=None,
+    persist_cursor=True,
     clock=utc_now,
     monotonic=time.monotonic,
 ):
@@ -187,6 +198,32 @@ def run_storage_cycle(
             or after.path.parent != root
         ):
             raise ValueError("Invalid storage cycle cursor")
+
+    if type(persist_cursor) is not bool:
+
+        raise ValueError("Invalid cursor persistence option")
+
+    if persist_cursor and after is not None:
+
+        raise ValueError(
+            "Explicit cursor requires manual cursor mode"
+        )
+
+    scope = (
+
+        ArchiveDiscoveryScope(
+            source_id=getattr(binding, "source_id", None),
+            source_volume_id=source_volume_id,
+            destination_volume_id=destination_volume_id,
+            camera_id=camera_id,
+            incoming_root=root,
+        )
+        if persist_cursor else None
+    )
+
+    cursor = after
+    restored_cursor = None
+    cursor_write = None
 
     started = monotonic()
 
@@ -242,11 +279,17 @@ def run_storage_cycle(
             queue_after=queue_after,
             new_reservation_limit=new_limit,
             next_cursor=(
-                preparation.next_cursor
-                if preparation is not None
-                else after
+                cursor
+                if persist_cursor
+                else (
+                    preparation.next_cursor
+                    if preparation is not None
+                    else after
+                )
             ),
             duration_seconds=monotonic() - started,
+            restored_cursor=restored_cursor,
+            cursor_write=cursor_write,
         )
 
     def read_queue():
@@ -308,6 +351,17 @@ def run_storage_cycle(
                 )
 
             initial_volume = volume
+
+            if persist_cursor:
+
+                verify_catalog()
+
+                restored_cursor = load_archive_discovery_cursor(
+                    connection,
+                    scope,
+                )
+
+                cursor = restored_cursor
 
             queue_before = read_queue()
             queue_after = queue_before
@@ -447,7 +501,7 @@ def run_storage_cycle(
                 max_operations=policy.max_preparation_operations,
                 max_new_operations=new_limit,
                 max_duration_seconds=budget,
-                after=after,
+                after=cursor,
                 monotonic=monotonic,
                 **options,
             )
@@ -471,6 +525,52 @@ def run_storage_cycle(
                     StorageCycleState.STOPPED,
                     "Unexpected archive backlog expansion",
                 )
+
+            if persist_cursor:
+
+                if preparation.attempts:
+
+                    if preparation.state not in (
+                        ArchiveBatchState.FINISHED,
+                        ArchiveBatchState.STOPPED,
+                    ):
+
+                        return result(
+                            StorageCycleState.STOPPED,
+                            "Inconsistent discovery progress",
+                        )
+
+                    expected_progress = (
+                        ArchiveDiscoveryCursor.from_item(
+                            preparation.attempts[-1].candidate
+                        )
+                    )
+
+                    if preparation.next_cursor != expected_progress:
+
+                        return result(
+                            StorageCycleState.STOPPED,
+                            "Invalid discovery continuation evidence",
+                        )
+
+                    verify_catalog()
+
+                    saved = save_archive_discovery_cursor(
+                        connection,
+                        scope,
+                        expected_progress,
+                        expected_cursor=cursor,
+                    )
+
+                    cursor = saved.cursor
+                    cursor_write = saved.status
+
+                elif preparation.next_cursor != cursor:
+
+                    return result(
+                        StorageCycleState.STOPPED,
+                        "Discovery cursor advanced without attempted work",
+                    )
 
             if preparation.state in (
                 ArchiveBatchState.WAIT,
@@ -515,7 +615,11 @@ def run_storage_cycle(
             str(error),
         )
 
-    except (ArchiveSchedulerError, ValueError) as error:
+    except (
+        ArchiveSchedulerError,
+        ArchiveDiscoveryStoreError,
+        ValueError,
+    ) as error:
 
         return result(
             StorageCycleState.STOPPED,
