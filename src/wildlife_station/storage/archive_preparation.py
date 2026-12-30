@@ -11,6 +11,7 @@ from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 from ..ingestion.file_snapshot import (
+    FileSnapshot,
     FileChangedError,
     inspect_file,
 )
@@ -238,10 +239,17 @@ def prepare_archive_operation(
     log_path=Path("/var/log/vsftpd.log"),
     ftp_directory=DEFAULT_FTP_DIRECTORY,
     ftp_username=DEFAULT_FTP_USERNAME,
+    expected_snapshot=None,
 ):
     """Reserve an archive operation without writing archive files."""
 
     _check_catalog(connection)
+
+    if (
+        expected_snapshot is not None
+        and not isinstance(expected_snapshot, FileSnapshot)
+    ):
+        raise ValueError("Invalid expected snapshot")
 
     path = Path(path)
     root = Path(incoming_root)
@@ -326,6 +334,15 @@ def prepare_archive_operation(
         ):
             raise ArchivePreparationError(
                 "Incomplete verified source evidence"
+            )
+
+        if (
+            expected_snapshot is not None
+            and identity.snapshot != expected_snapshot
+        ):
+            return result(
+                ArchivePreparationState.WAIT,
+                "Source recording changed since discovery",
             )
 
         observation = eligibility.observation

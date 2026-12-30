@@ -1441,3 +1441,43 @@ a temporary catalog and a simulated destination identity.
 
 Automatic batch preparation and coordinated storage
 service execution remain pending.
+
+## Bounded archive batch preparation
+
+The batch preparation module connects automatic recording
+discovery to durable archive operation preparation.
+
+Each selected recording is verified again before catalog
+registration. A recording that no longer matches its
+discovered physical snapshot is deferred.
+
+The default preparation limits are five operations and a
+soft 15-second time budget checked between operations.
+
+Individual waiting and review outcomes do not prevent
+other selected candidates from being processed.
+
+### Bench validation — 2026-12-30
+
+- Additional individual preparation tests: 3 passed.
+- Batch preparation tests: 24 passed.
+- Full regression suite: 1457 passed.
+- Successive preparation cycles: 3.
+- Cycle limits: 5, 3 and 2 recordings.
+- Unique prepared archive operations: 10.
+- Duplicate selections: 0.
+- Persistent archive queue: 10 pending operations.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Original recording snapshots unchanged.
+- Ingestion database access: read-only.
+- Archive file writes: 0.
+- Temporary catalog size: 126976 bytes.
+- Total integration duration: 4.855 seconds.
+- Command wall-clock duration: 5.051 seconds.
+
+The integration benchmark used real recordings, a
+temporary catalog and a simulated destination identity.
+
+Preparation failure fairness, backlog control and
+coordinated storage orchestration remain pending.

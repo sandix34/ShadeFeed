@@ -443,3 +443,15 @@ ingestion readiness, source identity, recording changes
 and read-only catalog access.
 
 Full regression suite: 1430 tests passed on Noctua.
+
+### Bounded archive batch preparation tests
+
+test_archive_batch_preparation.py contains 24 tests
+covering discovery integration, bounded preparation,
+snapshot propagation, mixed outcomes, time budgets,
+transaction cleanup and catalog integrity.
+
+The individual preparation suite includes three
+additional tests for discovered snapshot verification.
+
+Full regression suite: 1457 tests passed on Noctua.

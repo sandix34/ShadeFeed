@@ -274,6 +274,40 @@ class ArchivePreparationTests(unittest.TestCase):
             (1, 1, 1, 1, 1, 1),
         )
 
+    def test_matching_discovered_snapshot(self):
+
+        result = self.prepare(
+            expected_snapshot=self.snapshot
+        )
+
+        self.assertTrue(result.prepared)
+
+    def test_changed_discovered_snapshot_creates_no_records(self):
+
+        previous = replace(
+            self.snapshot,
+            mtime_ns=self.snapshot.mtime_ns - 1,
+        )
+
+        result = self.prepare(
+            expected_snapshot=previous
+        )
+
+        self.assertEqual(
+            result.state,
+            ArchivePreparationState.WAIT,
+        )
+
+        self.assert_empty()
+
+    def test_invalid_discovered_snapshot_rejected(self):
+
+        with self.assertRaises(ValueError):
+
+            self.prepare(expected_snapshot="invalid")
+
+        self.assert_empty()
+
     def test_original_recording_preserved(self):
 
         self.prepare()
