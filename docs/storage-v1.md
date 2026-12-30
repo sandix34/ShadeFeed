@@ -1837,3 +1837,25 @@ Synthetic catalog: 5000 archive operations.
 Full regression: 1747 tests passed.
 
 Persistent cursor and cleanup cycle integration remain pending.
+
+### Catalog version 8 — cleanup continuation cursor
+
+Validated on 2026-12-30.
+
+Historical version 7 created from commit 5f02be9
+and migrated after completing a real-recording cleanup.
+
+- Tables: 10 to 11.
+- Original catalog size: 143360 bytes.
+- Migrated catalog size: 155648 bytes.
+- Migration duration: 0.018813 seconds.
+- All existing rows preserved.
+- Previous cleanup completion preserved.
+- New archive_cleanup_cursor table initially empty.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Catalog reopening verified.
+- Original recording unchanged.
+
+Full regression: 1759 tests passed.
+Cursor persistence functions remain pending.

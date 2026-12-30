@@ -1,4 +1,4 @@
-"""Tests for archive cleanup state and catalog version 7."""
+"""Tests for archive cleanup state and catalog versions 7 and 8."""
 
 import sqlite3
 import tempfile
@@ -63,6 +63,7 @@ def make_version_six(db):
 
     with db:
 
+        db.execute("DROP TABLE archive_cleanup_cursor")
         db.execute("DROP TABLE archive_cleanup_state")
         db.execute("PRAGMA user_version = 6")
 
@@ -211,22 +212,22 @@ class ArchiveCleanupSchemaTests(unittest.TestCase):
 
     def test_current_schema_version(self):
 
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 7)
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 8)
 
         self.assertEqual(
             self.db.execute(
                 "PRAGMA user_version"
             ).fetchone()[0],
-            7,
+            8,
         )
 
         self.assertEqual(
             schema_objects(self.db), SCHEMA_OBJECTS
         )
 
-    def test_catalog_contains_ten_tables(self):
+    def test_catalog_contains_eleven_tables(self):
 
-        self.assertEqual(len(table_contents(self.db)), 10)
+        self.assertEqual(len(table_contents(self.db)), 11)
 
     def test_cleanup_state_initially_empty(self):
 
@@ -268,6 +269,8 @@ class ArchiveCleanupSchemaTests(unittest.TestCase):
         self.assertEqual(
             after.pop("archive_cleanup_state"), []
         )
+
+        self.assertEqual(after.pop("archive_cleanup_cursor"), [])
 
         self.assertEqual(before, after)
 
@@ -535,6 +538,160 @@ class ArchiveCleanupSchemaTests(unittest.TestCase):
             ).fetchall(),
             [],
         )
+
+
+    def make_version_seven(self):
+        with self.db:
+            self.db.execute("DROP TABLE archive_cleanup_cursor")
+            self.db.execute("PRAGMA user_version = 7")
+
+    def insert_cursor(self, volume="archive", event=None):
+
+        if event is None:
+            event = self.first["publication_event_id"]
+
+        with self.db:
+            self.db.execute(
+                """
+                INSERT INTO archive_cleanup_cursor (
+                    destination_volume_id, last_event_id
+                )
+                VALUES (?, ?)
+                """,
+                (volume, event),
+            )
+
+    def test_cleanup_cursor_initially_empty(self):
+
+        self.assertEqual(
+            table_contents(self.db)["archive_cleanup_cursor"], []
+        )
+
+    def test_version_seven_migration_preserves_cleanup_state(self):
+
+        self.insert_cleanup()
+
+        self.insert_cleanup(
+            self.second,
+            state="COMPLETE",
+            final_ctime_ns=4000,
+            completed_at="2026-12-30T12:00:00Z",
+        )
+
+        self.make_version_seven()
+        before = table_contents(self.db)
+
+        initialize_catalog(self.db)
+
+        after = table_contents(self.db)
+        self.assertEqual(after.pop("archive_cleanup_cursor"), [])
+        self.assertEqual(before, after)
+        self.assertEqual(schema_objects(self.db), SCHEMA_OBJECTS)
+
+    def test_version_seven_migration_failure_rolls_back(self):
+
+        from unittest.mock import patch
+        from wildlife_station.storage import catalog_store
+
+        self.insert_cleanup()
+        self.make_version_seven()
+        before = table_contents(self.db)
+
+        original = catalog_store._create_cleanup_cursor_schema
+
+        def fail(connection):
+            original(connection)
+            raise sqlite3.OperationalError("Simulated migration failure")
+
+        with patch.object(
+            catalog_store, "_create_cleanup_cursor_schema",
+            side_effect=fail,
+        ):
+            with self.assertRaises(sqlite3.OperationalError):
+                initialize_catalog(self.db)
+
+        self.assertEqual(
+            self.db.execute("PRAGMA user_version").fetchone()[0], 7
+        )
+        self.assertEqual(table_contents(self.db), before)
+        self.assertFalse(self.db.in_transaction)
+
+        initialize_catalog(self.db)
+
+    def test_incomplete_version_seven_rejected(self):
+
+        self.make_version_seven()
+
+        with self.db:
+            self.db.execute("DROP TABLE archive_cleanup_state")
+
+        with self.assertRaises(ValueError):
+            initialize_catalog(self.db)
+
+
+    def test_valid_cleanup_cursor(self):
+
+        self.insert_cursor()
+
+        row = self.db.execute(
+            "SELECT destination_volume_id, last_event_id "
+            "FROM archive_cleanup_cursor"
+        ).fetchone()
+
+        self.assertEqual(row, (
+            "archive", self.first["publication_event_id"]
+        ))
+
+    def test_duplicate_cleanup_cursor_rejected(self):
+
+        self.insert_cursor()
+
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.insert_cursor()
+
+    def test_unknown_cleanup_cursor_volume_rejected(self):
+
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.insert_cursor(volume="missing-volume")
+
+    def test_unknown_cleanup_cursor_event_rejected(self):
+
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.insert_cursor(event=999999)
+
+    def test_invalid_cleanup_cursor_event_rejected(self):
+
+        for value in (0, -1, "invalid"):
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.insert_cursor(event=value)
+
+    def test_cleanup_cursor_survives_reopen(self):
+
+        self.insert_cursor()
+        before = table_contents(self.db)
+
+        with closing(connect_catalog(self.path)) as db:
+            initialize_catalog(db)
+            self.assertEqual(table_contents(db), before)
+
+    def test_missing_current_cursor_table_rejected(self):
+
+        with self.db:
+            self.db.execute("DROP TABLE archive_cleanup_cursor")
+
+        with self.assertRaises(ValueError):
+            initialize_catalog(self.db)
+
+    def test_invalid_current_cursor_definition_rejected(self):
+
+        with self.db:
+            self.db.execute("DROP TABLE archive_cleanup_cursor")
+            self.db.execute(
+                "CREATE TABLE archive_cleanup_cursor (invalid TEXT)"
+            )
+
+        with self.assertRaises(ValueError):
+            initialize_catalog(self.db)
 
 
 if __name__ == "__main__":

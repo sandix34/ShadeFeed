@@ -538,3 +538,13 @@ The updated archive location must reflect the legitimate
 ctime change caused by hard-link removal.
 
 Original recordings must remain untouched.
+
+### 2026-12-30 — Persistent cleanup continuation
+
+Store cleanup rotation independently for each destination volume.
+
+The cursor references a historical archive event and is used
+only for scheduling. It must never authorize physical removal.
+
+The cleanup executor must independently verify authorization,
+volume identity and physical evidence before any removal.

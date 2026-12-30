@@ -60,6 +60,7 @@ def table_contents(db):
 def make_legacy_version(db, version):
     """Prepare an isolated catalog with a historical schema."""
 
+    db.execute("DROP TABLE archive_cleanup_cursor")
     db.execute("DROP TABLE archive_cleanup_state")
     db.execute("DROP TABLE archive_discovery_state")
     db.execute("DROP TABLE archive_retry_state")
@@ -317,7 +318,7 @@ class MultiVolumeSchemaTests(unittest.TestCase):
 
     def test_new_catalog_uses_current_version(self):
 
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 7)
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 8)
         self.assert_current_version(self.db)
 
     def test_multi_volume_index_definition(self):
@@ -465,6 +466,8 @@ class MultiVolumeSchemaTests(unittest.TestCase):
             after.pop("archive_cleanup_state"),
             [],
         )
+
+        self.assertEqual(after.pop("archive_cleanup_cursor"), [])
 
         self.assertEqual(before, after)
 

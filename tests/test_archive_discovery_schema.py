@@ -68,6 +68,7 @@ def make_version_five(db):
 
     with db:
 
+        db.execute("DROP TABLE archive_cleanup_cursor")
         db.execute(
             "DROP TABLE archive_cleanup_state"
         )
@@ -216,13 +217,13 @@ class ArchiveDiscoverySchemaTests(unittest.TestCase):
 
     def test_current_schema_version(self):
 
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 7)
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 8)
 
         self.assertEqual(
             self.db.execute(
                 "PRAGMA user_version"
             ).fetchone()[0],
-            7,
+            8,
         )
 
         self.assertEqual(
@@ -264,6 +265,8 @@ class ArchiveDiscoverySchemaTests(unittest.TestCase):
             after.pop("archive_cleanup_state"),
             [],
         )
+
+        self.assertEqual(after.pop("archive_cleanup_cursor"), [])
 
         self.assertEqual(before, after)
 

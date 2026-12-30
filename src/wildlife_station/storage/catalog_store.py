@@ -4,7 +4,7 @@ import sqlite3
 
 
 CATALOG_APPLICATION_ID = 0x53465354
-CATALOG_SCHEMA_VERSION = 7
+CATALOG_SCHEMA_VERSION = 8
 
 SCHEMA_V1_OBJECTS = {
     "storage_volumes",
@@ -47,8 +47,13 @@ SCHEMA_V6_OBJECTS = SCHEMA_V5_OBJECTS | {
 }
 
 
-SCHEMA_OBJECTS = SCHEMA_V6_OBJECTS | {
+SCHEMA_V7_OBJECTS = SCHEMA_V6_OBJECTS | {
     "archive_cleanup_state",
+}
+
+
+SCHEMA_OBJECTS = SCHEMA_V7_OBJECTS | {
+    "archive_cleanup_cursor",
 }
 
 
@@ -706,6 +711,59 @@ def _create_cleanup_schema(connection):
     _validate_cleanup_schema(connection)
 
 
+
+CLEANUP_CURSOR_SCHEMA_SQL = """
+    CREATE TABLE archive_cleanup_cursor (
+        destination_volume_id TEXT PRIMARY KEY NOT NULL,
+        last_event_id INTEGER NOT NULL,
+
+        updated_at TEXT NOT NULL DEFAULT (
+            strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        ),
+
+        FOREIGN KEY (destination_volume_id)
+            REFERENCES storage_volumes(volume_id)
+            ON DELETE RESTRICT,
+
+        FOREIGN KEY (last_event_id)
+            REFERENCES archive_events(event_id)
+            ON DELETE RESTRICT,
+
+        CHECK (
+            typeof(last_event_id) = 'integer'
+            AND last_event_id > 0
+        ),
+
+        CHECK (length(trim(updated_at)) > 0)
+    )
+"""
+
+
+def _validate_cleanup_cursor_schema(connection):
+
+    row = connection.execute(
+        """
+        SELECT sql FROM sqlite_schema
+        WHERE type = 'table'
+        AND name = 'archive_cleanup_cursor'
+        """
+    ).fetchone()
+
+    if (
+        row is None
+        or row[0] is None
+        or " ".join(row[0].split())
+        != " ".join(CLEANUP_CURSOR_SCHEMA_SQL.split())
+    ):
+        raise ValueError("Unexpected cleanup cursor schema")
+
+
+def _create_cleanup_cursor_schema(connection):
+
+    connection.execute(CLEANUP_CURSOR_SCHEMA_SQL)
+    _validate_cleanup_cursor_schema(connection)
+
+
 def _validate_location_index(connection, name, columns):
     """Verify the active recording location index."""
 
@@ -843,6 +901,7 @@ def initialize_catalog(connection):
                 _create_retry_schema(connection)
                 _create_discovery_schema(connection)
                 _create_cleanup_schema(connection)
+                _create_cleanup_cursor_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -861,6 +920,7 @@ def initialize_catalog(connection):
                 _create_retry_schema(connection)
                 _create_discovery_schema(connection)
                 _create_cleanup_schema(connection)
+                _create_cleanup_cursor_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -879,6 +939,7 @@ def initialize_catalog(connection):
                 _create_retry_schema(connection)
                 _create_discovery_schema(connection)
                 _create_cleanup_schema(connection)
+                _create_cleanup_cursor_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -902,6 +963,7 @@ def initialize_catalog(connection):
                 _create_retry_schema(connection)
                 _create_discovery_schema(connection)
                 _create_cleanup_schema(connection)
+                _create_cleanup_cursor_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -925,6 +987,7 @@ def initialize_catalog(connection):
                 _validate_retry_schema(connection)
                 _create_discovery_schema(connection)
                 _create_cleanup_schema(connection)
+                _create_cleanup_cursor_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -948,6 +1011,31 @@ def initialize_catalog(connection):
                 _validate_retry_schema(connection)
                 _validate_discovery_schema(connection)
                 _create_cleanup_schema(connection)
+                _create_cleanup_cursor_schema(connection)
+
+                connection.execute(
+                    f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
+                )
+
+                return
+
+
+            if version == 7:
+
+                if objects != SCHEMA_V7_OBJECTS:
+                    raise ValueError("Unexpected version 7 schema")
+
+                _validate_location_index(
+                    connection,
+                    "idx_current_recording_volume",
+                    ("recording_id", "volume_id"),
+                )
+
+                _validate_retry_schema(connection)
+                _validate_discovery_schema(connection)
+                _validate_cleanup_schema(connection)
+
+                _create_cleanup_cursor_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -970,6 +1058,7 @@ def initialize_catalog(connection):
             _validate_retry_schema(connection)
             _validate_discovery_schema(connection)
             _validate_cleanup_schema(connection)
+            _validate_cleanup_cursor_schema(connection)
 
             return
 
@@ -1088,6 +1177,7 @@ def initialize_catalog(connection):
         _create_retry_schema(connection)
         _create_discovery_schema(connection)
         _create_cleanup_schema(connection)
+        _create_cleanup_cursor_schema(connection)
 
         connection.execute(
             f"PRAGMA application_id = {CATALOG_APPLICATION_ID}"

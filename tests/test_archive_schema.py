@@ -33,6 +33,7 @@ def schema_objects(db):
 def make_version_two(db):
     initialize_catalog(db)
 
+    db.execute("DROP TABLE archive_cleanup_cursor")
     db.execute("DROP TABLE archive_cleanup_state")
     db.execute("DROP TABLE archive_discovery_state")
     db.execute("DROP TABLE archive_retry_state")
@@ -207,7 +208,7 @@ class ArchiveSchemaTests(unittest.TestCase):
         }
 
     def test_new_catalog_uses_current_version(self):
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 7)
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 8)
 
         self.assertEqual(
             self.db.execute("PRAGMA user_version").fetchone()[0],
