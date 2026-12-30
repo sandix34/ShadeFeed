@@ -29,6 +29,7 @@ from wildlife_station.ingestion.transfer_evidence import (
 from wildlife_station.storage import archive_discovery as module
 
 from wildlife_station.storage.archive_discovery import (
+    ArchiveDiscoveryCursor,
     DiscoveryState,
     DiscoveryItemState,
     discover_archive_candidates,
@@ -342,6 +343,140 @@ class ArchiveDiscoveryTests(unittest.TestCase):
             result.selected[0].path,
             self.paths[0],
         )
+
+    def test_cursor_selects_next_recording(self):
+
+        first = self.discover(limit=1)
+
+        cursor = ArchiveDiscoveryCursor.from_item(
+            first.selected[0]
+        )
+
+        second = self.discover(limit=1, after=cursor)
+
+        self.assertEqual(second.selected[0].path, self.paths[1])
+
+    def test_cursor_wraps_after_last_recording(self):
+
+        initial = self.discover()
+
+        cursor = ArchiveDiscoveryCursor.from_item(
+            initial.selected[-1]
+        )
+
+        result = self.discover(limit=1, after=cursor)
+
+        self.assertEqual(result.selected[0].path, self.paths[0])
+
+    def test_wrapped_selection_remains_bounded(self):
+
+        initial = self.discover()
+
+        cursor = ArchiveDiscoveryCursor.from_item(
+            initial.selected[1]
+        )
+
+        result = self.discover(limit=2, after=cursor)
+
+        self.assertEqual(
+            [item.path for item in result.selected],
+            [self.paths[2], self.paths[0]],
+        )
+
+    def test_cursor_remains_valid_after_reservation(self):
+
+        initial = self.discover(limit=1)
+
+        cursor = ArchiveDiscoveryCursor.from_item(
+            initial.selected[0]
+        )
+
+        self.register(self.paths[0])
+
+        result = self.discover(limit=1, after=cursor)
+
+        self.assertEqual(result.selected[0].path, self.paths[1])
+        self.assertEqual(result.reserved_count, 1)
+
+    def test_missing_cursor_path_preserves_order(self):
+
+        cursor = ArchiveDiscoveryCursor(
+            priority=1,
+            mtime_ns=1500,
+            path=self.incoming / "missing.mp4",
+        )
+
+        result = self.discover(limit=3, after=cursor)
+
+        self.assertEqual(
+            [item.path for item in result.selected],
+            [self.paths[1], self.paths[2], self.paths[0]],
+        )
+
+    def test_rotation_continues_after_refresh(self):
+
+        self.register(self.paths[-1], linked=False)
+
+        initial = self.discover(limit=1)
+
+        self.assertEqual(
+            initial.selected[0].state,
+            DiscoveryItemState.REFRESH,
+        )
+
+        cursor = ArchiveDiscoveryCursor.from_item(
+            initial.selected[0]
+        )
+
+        result = self.discover(limit=1, after=cursor)
+
+        self.assertEqual(result.selected[0].path, self.paths[0])
+
+    def test_cursor_from_other_root_rejected(self):
+
+        cursor = ArchiveDiscoveryCursor(
+            priority=1,
+            mtime_ns=1000,
+            path=self.root / "other.mp4",
+        )
+
+        with self.assertRaises(ValueError):
+
+            self.discover(after=cursor)
+
+    def test_invalid_cursor_type_rejected(self):
+
+        with self.assertRaises(ValueError):
+
+            self.discover(after="invalid")
+
+    def test_invalid_cursor_fields_rejected(self):
+
+        for values in (
+            (2, 1000, self.paths[0]),
+            (True, 1000, self.paths[0]),
+            (1, "1000", self.paths[0]),
+            (1, 1000, Path("relative.mp4")),
+            (1, 1000, self.incoming / ".hidden.mp4"),
+            (1, 1000, self.incoming / "invalid.txt"),
+        ):
+
+            with self.subTest(values=values):
+
+                with self.assertRaises(ValueError):
+
+                    ArchiveDiscoveryCursor(*values)
+
+    def test_cursor_from_ineligible_candidate_rejected(self):
+
+        candidate = replace(
+            self.discover(limit=1).selected[0],
+            state=DiscoveryItemState.REVIEW,
+        )
+
+        with self.assertRaises(ValueError):
+
+            ArchiveDiscoveryCursor.from_item(candidate)
 
     def test_reserved_recording_is_excluded(self):
 

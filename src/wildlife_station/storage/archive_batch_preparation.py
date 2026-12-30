@@ -14,6 +14,7 @@ from ..ingestion.transfer_evidence import (
 
 from .archive_discovery import (
     ArchiveDiscoveryItem,
+    ArchiveDiscoveryCursor,
     ArchiveDiscoveryReport,
     DiscoveryState,
     discover_archive_candidates,
@@ -51,6 +52,7 @@ class ArchiveBatchReport:
     discovery: ArchiveDiscoveryReport
     attempts: tuple[ArchiveBatchAttempt, ...]
     duration_seconds: float
+    next_cursor: ArchiveDiscoveryCursor | None = None
 
     @property
     def attempted_count(self):
@@ -107,6 +109,7 @@ def prepare_archive_batch(
     max_operations=5,
     max_duration_seconds=15,
     monotonic=time.monotonic,
+    after=None,
 ):
     """Discover and prepare bounded work without archive file writes."""
 
@@ -123,6 +126,12 @@ def prepare_archive_batch(
         or not 1 <= max_duration_seconds <= 3600
     ):
         raise ValueError("Invalid preparation time budget")
+
+    if (
+        after is not None
+        and not isinstance(after, ArchiveDiscoveryCursor)
+    ):
+        raise ValueError("Invalid preparation cursor")
 
     started = monotonic()
 
@@ -142,6 +151,7 @@ def prepare_archive_batch(
         connection,
         binding,
         limit=max_operations,
+        after=after,
         **options,
     )
 
@@ -153,6 +163,12 @@ def prepare_archive_batch(
             discovery=discovery,
             attempts=tuple(attempts),
             duration_seconds=monotonic() - started,
+            next_cursor=(
+                ArchiveDiscoveryCursor.from_item(
+                    attempts[-1].candidate
+                )
+                if attempts else after
+            ),
         )
 
     if discovery.state == DiscoveryState.WAIT:

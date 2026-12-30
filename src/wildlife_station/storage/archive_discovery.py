@@ -78,6 +78,59 @@ class ArchiveDiscoveryItem:
 
 
 @dataclass(frozen=True)
+class ArchiveDiscoveryCursor:
+
+    priority: int
+    mtime_ns: int
+    path: Path
+
+    def __post_init__(self):
+
+        if (
+            type(self.priority) is not int
+            or self.priority not in (0, 1)
+            or type(self.mtime_ns) is not int
+            or not isinstance(self.path, Path)
+            or not self.path.is_absolute()
+            or ".." in self.path.parts
+            or self.path.name.startswith(".")
+            or self.path.suffix.lower() != ".mp4"
+        ):
+            raise ValueError("Invalid discovery cursor")
+
+    @property
+    def key(self):
+
+        return (
+            self.priority,
+            self.mtime_ns,
+            str(self.path),
+        )
+
+    @classmethod
+    def from_item(cls, item):
+
+        if (
+            not isinstance(item, ArchiveDiscoveryItem)
+            or item.state not in (
+                DiscoveryItemState.NEW,
+                DiscoveryItemState.REFRESH,
+            )
+            or not isinstance(item.snapshot, FileSnapshot)
+        ):
+            raise ValueError("Invalid discovery cursor candidate")
+
+        return cls(
+            priority=(
+                0 if item.state == DiscoveryItemState.REFRESH
+                else 1
+            ),
+            mtime_ns=item.snapshot.mtime_ns,
+            path=item.path,
+        )
+
+
+@dataclass(frozen=True)
 class ArchiveDiscoveryReport:
 
     state: DiscoveryState
@@ -372,6 +425,7 @@ def discover_archive_candidates(
     ftp_directory=DEFAULT_FTP_DIRECTORY,
     ftp_username=DEFAULT_FTP_USERNAME,
     limit=5,
+    after=None,
 ):
     """Select bounded preparation work without modifying stored data."""
 
@@ -398,6 +452,14 @@ def discover_archive_candidates(
     if not root.is_absolute() or ".." in root.parts:
         raise ValueError("Invalid incoming root")
 
+    if after is not None:
+
+        if (
+            not isinstance(after, ArchiveDiscoveryCursor)
+            or after.path.parent != root
+        ):
+            raise ValueError("Invalid discovery continuation")
+
     items = []
 
     def result(state, reason):
@@ -411,13 +473,25 @@ def discover_archive_candidates(
             )
         ]
 
-        selected.sort(
-            key=lambda item: (
-                0 if item.state == DiscoveryItemState.REFRESH else 1,
-                item.snapshot.mtime_ns,
-                str(item.path),
-            )
-        )
+        def selection_key(item):
+
+            return ArchiveDiscoveryCursor.from_item(item).key
+
+        selected.sort(key=selection_key)
+
+        if after is not None:
+
+            later = [
+                item for item in selected
+                if selection_key(item) > after.key
+            ]
+
+            earlier = [
+                item for item in selected
+                if selection_key(item) <= after.key
+            ]
+
+            selected = later + earlier
 
         def count(status):
 

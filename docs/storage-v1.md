@@ -1481,3 +1481,40 @@ temporary catalog and a simulated destination identity.
 
 Preparation failure fairness, backlog control and
 coordinated storage orchestration remain pending.
+
+## Fair candidate rotation
+
+Discovery supports a continuation cursor based on
+candidate priority, recording modification time and path.
+
+The batch preparation report returns the cursor of
+the last attempted candidate, including waiting and
+review outcomes.
+
+Subsequent discovery passes continue after this cursor
+and wrap around when reaching the end of the eligible
+candidate list.
+
+This prevents repeatedly failing candidates from
+monopolizing bounded preparation cycles.
+
+### Bench validation — 2026-12-30
+
+- Additional discovery tests: 10 passed.
+- Additional batch preparation tests: 8 passed.
+- Full regression suite: 1475 passed.
+- Simulated blocked recordings: 2.
+- Other recordings successfully prepared: 4.
+- Explicit wrap-around verification: passed.
+- Duplicate reservations: 0.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Original recording snapshots unchanged.
+- Ingestion database access: read-only.
+- Archive file writes: 0.
+- Total integration duration: 0.656 seconds.
+- Command wall-clock duration: 0.859 seconds.
+
+The cursor is currently maintained by the caller.
+Persistent cursor restoration across service restarts
+remains pending.

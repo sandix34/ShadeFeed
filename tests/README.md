@@ -455,3 +455,14 @@ The individual preparation suite includes three
 additional tests for discovered snapshot verification.
 
 Full regression suite: 1457 tests passed on Noctua.
+
+### Fair candidate rotation tests
+
+The discovery suite now contains 38 tests, including
+10 additional continuation cursor tests.
+
+The batch preparation suite now contains 32 tests,
+including 8 additional cursor propagation and
+progress preservation tests.
+
+Full regression suite: 1475 tests passed on Noctua.

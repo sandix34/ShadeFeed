@@ -19,6 +19,7 @@ from wildlife_station.storage.archive_batch_preparation import (
 )
 
 from wildlife_station.storage.archive_discovery import (
+    ArchiveDiscoveryCursor,
     ArchiveDiscoveryItem,
     ArchiveDiscoveryReport,
     DiscoveryItemState,
@@ -496,6 +497,115 @@ class ArchiveBatchPreparationTests(unittest.TestCase):
                     self.run_batch(
                         max_duration_seconds=value
                     )
+
+    def test_cursor_forwarded_to_discovery(self):
+
+        cursor = ArchiveDiscoveryCursor.from_item(
+            self.candidates[0]
+        )
+
+        self.run_batch(after=cursor)
+
+        self.assertEqual(
+            self.discovery.call_args.kwargs["after"],
+            cursor,
+        )
+
+    def test_cursor_tracks_last_attempted_candidate(self):
+
+        result = self.run_batch(max_operations=3)
+
+        self.assertEqual(
+            result.next_cursor,
+            ArchiveDiscoveryCursor.from_item(self.candidates[2]),
+        )
+
+    def test_waiting_preparation_advances_cursor(self):
+
+        self.preparation.side_effect = None
+
+        self.preparation.return_value = ArchivePreparation(
+            path=self.candidates[0].path,
+            state=ArchivePreparationState.WAIT,
+            reason="Synthetic wait",
+        )
+
+        result = self.run_batch(max_operations=1)
+
+        self.assertEqual(
+            result.next_cursor,
+            ArchiveDiscoveryCursor.from_item(self.candidates[0]),
+        )
+
+    def test_review_preparation_advances_cursor(self):
+
+        self.preparation.side_effect = None
+
+        self.preparation.return_value = ArchivePreparation(
+            path=self.candidates[0].path,
+            state=ArchivePreparationState.REVIEW,
+            reason="Synthetic review",
+        )
+
+        result = self.run_batch(max_operations=1)
+
+        self.assertEqual(
+            result.next_cursor,
+            ArchiveDiscoveryCursor.from_item(self.candidates[0]),
+        )
+
+    def test_idle_batch_preserves_previous_cursor(self):
+
+        cursor = ArchiveDiscoveryCursor.from_item(
+            self.candidates[0]
+        )
+
+        self.candidates = ()
+
+        result = self.run_batch(after=cursor)
+
+        self.assertEqual(result.next_cursor, cursor)
+
+    def test_waiting_discovery_preserves_previous_cursor(self):
+
+        cursor = ArchiveDiscoveryCursor.from_item(
+            self.candidates[0]
+        )
+
+        self.discovery.side_effect = None
+
+        self.discovery.return_value = ArchiveDiscoveryReport(
+            state=DiscoveryState.WAIT,
+            reason="Synthetic wait",
+        )
+
+        result = self.run_batch(after=cursor)
+
+        self.assertEqual(result.next_cursor, cursor)
+
+    def test_interrupted_budget_preserves_last_attempted_cursor(self):
+
+        values = iter((0, 0, 15, 15))
+
+        result = self.run_batch(
+            max_operations=3,
+            monotonic=lambda: next(values),
+        )
+
+        self.assertEqual(
+            result.next_cursor,
+            ArchiveDiscoveryCursor.from_item(self.candidates[0]),
+        )
+
+        self.assertEqual(result.unattempted_count, 2)
+
+    def test_invalid_preparation_cursor_rejected(self):
+
+        with self.assertRaises(ValueError):
+
+            self.run_batch(after="invalid")
+
+        self.discovery.assert_not_called()
 
     def test_catalog_integrity_preserved(self):
 
