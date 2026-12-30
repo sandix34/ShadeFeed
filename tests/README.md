@@ -488,3 +488,13 @@ clock safety, cursor propagation and bounded cycle
 execution.
 
 Full regression suite: 1527 tests passed on Noctua.
+
+### Persistent discovery schema tests
+
+test_archive_discovery_schema.py contains 21 tests
+covering schema initialization, historical migration,
+transaction rollback, scope isolation, persistence,
+validation constraints and catalog integrity.
+
+Historical migration tests were adapted for schema
+version 6 without removing previous migration coverage.

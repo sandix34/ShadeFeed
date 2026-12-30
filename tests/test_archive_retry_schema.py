@@ -66,6 +66,10 @@ def make_version_four(db):
     with db:
 
         db.execute(
+            "DROP TABLE archive_discovery_state"
+        )
+
+        db.execute(
             "DROP TABLE archive_retry_state"
         )
 
@@ -195,15 +199,15 @@ class ArchiveRetrySchemaTests(unittest.TestCase):
                 values,
             )
 
-    def test_new_catalog_uses_version_five(self):
+    def test_new_catalog_uses_version_six(self):
 
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 5)
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 6)
 
         self.assertEqual(
             self.db.execute(
                 "PRAGMA user_version"
             ).fetchone()[0],
-            5,
+            6,
         )
 
         self.assertEqual(
@@ -211,11 +215,11 @@ class ArchiveRetrySchemaTests(unittest.TestCase):
             SCHEMA_OBJECTS,
         )
 
-    def test_catalog_contains_eight_tables(self):
+    def test_catalog_contains_nine_tables(self):
 
         self.assertEqual(
             len(table_contents(self.db)),
-            8,
+            9,
         )
 
     def test_version_four_migration_preserves_existing_rows(self):
@@ -235,6 +239,11 @@ class ArchiveRetrySchemaTests(unittest.TestCase):
 
         self.assertEqual(
             after.pop("archive_retry_state"),
+            [],
+        )
+
+        self.assertEqual(
+            after.pop("archive_discovery_state"),
             [],
         )
 

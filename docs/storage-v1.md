@@ -1602,3 +1602,37 @@ archive volume. No operational archive volume was mounted.
 Physical SSD acceptance, permanent service configuration,
 cursor persistence, temporary-link cleanup, hardware
 interruption and endurance validation remain pending.
+
+## Persistent discovery state schema
+
+Catalog schema version 6 introduces the
+archive_discovery_state table.
+
+Discovery continuation is scoped to the ingestion
+source identity, incoming volume, destination volume,
+camera identity and incoming root.
+
+The cursor stores the selection priority, recording
+modification timestamp and relative filename.
+
+The cursor is advisory and does not constitute
+archival or qualification evidence.
+
+### Bench validation — 2026-12-30
+
+- Historical schema version: 5.
+- Migrated schema version: 6.
+- Catalog tables: 9.
+- Existing recording and archive history preserved.
+- Catalog reopening: passed.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Migrated test catalog size: 131072 bytes.
+- Original recording unchanged.
+- Ingestion database access: read-only.
+- Archive file writes: 0.
+- Total benchmark duration: 0.046 seconds.
+- Command wall-clock duration: 0.164 seconds.
+
+Cursor persistence and orchestration integration
+remain to be implemented.

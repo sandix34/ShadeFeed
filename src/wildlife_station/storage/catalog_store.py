@@ -4,7 +4,7 @@ import sqlite3
 
 
 CATALOG_APPLICATION_ID = 0x53465354
-CATALOG_SCHEMA_VERSION = 5
+CATALOG_SCHEMA_VERSION = 6
 
 SCHEMA_V1_OBJECTS = {
     "storage_volumes",
@@ -36,9 +36,14 @@ SCHEMA_V4_OBJECTS = (
 }
 
 
-SCHEMA_OBJECTS = SCHEMA_V4_OBJECTS | {
+SCHEMA_V5_OBJECTS = SCHEMA_V4_OBJECTS | {
     "archive_retry_state",
     "idx_archive_event_identity",
+}
+
+
+SCHEMA_OBJECTS = SCHEMA_V5_OBJECTS | {
+    "archive_discovery_state",
 }
 
 
@@ -501,6 +506,113 @@ def _create_retry_schema(connection):
     _validate_retry_schema(connection)
 
 
+DISCOVERY_SCHEMA_SQL = """
+    CREATE TABLE archive_discovery_state (
+        source_id TEXT NOT NULL,
+        source_volume_id TEXT NOT NULL,
+        destination_volume_id TEXT NOT NULL,
+        camera_id TEXT NOT NULL,
+        incoming_root TEXT NOT NULL,
+
+        cursor_priority INTEGER NOT NULL,
+        cursor_mtime_ns INTEGER NOT NULL,
+        cursor_filename TEXT NOT NULL,
+
+        updated_at TEXT NOT NULL DEFAULT (
+            strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        ),
+
+        PRIMARY KEY (
+            source_id,
+            source_volume_id,
+            destination_volume_id,
+            camera_id,
+            incoming_root
+        ),
+
+        FOREIGN KEY (source_volume_id)
+            REFERENCES storage_volumes(volume_id)
+            ON DELETE RESTRICT,
+
+        FOREIGN KEY (destination_volume_id)
+            REFERENCES storage_volumes(volume_id)
+            ON DELETE RESTRICT,
+
+        CHECK (source_volume_id != destination_volume_id),
+
+        CHECK (length(trim(source_id)) > 0),
+        CHECK (instr(source_id, char(0)) = 0),
+
+        CHECK (length(trim(camera_id)) > 0),
+        CHECK (instr(camera_id, char(0)) = 0),
+
+        CHECK (substr(incoming_root, 1, 1) = '/'),
+        CHECK (instr(incoming_root, char(0)) = 0),
+        CHECK (instr(incoming_root, '//') = 0),
+
+        CHECK (
+            incoming_root = '/'
+            OR substr(incoming_root, -1, 1) != '/'
+        ),
+
+        CHECK (
+            incoming_root || '/' NOT LIKE '%/../%'
+        ),
+
+        CHECK (
+            incoming_root || '/' NOT LIKE '%/./%'
+        ),
+
+        CHECK (
+            typeof(cursor_priority) = 'integer'
+            AND cursor_priority IN (0, 1)
+        ),
+
+        CHECK (typeof(cursor_mtime_ns) = 'integer'),
+
+        CHECK (length(cursor_filename) > 4),
+        CHECK (substr(cursor_filename, 1, 1) != '.'),
+        CHECK (instr(cursor_filename, '/') = 0),
+        CHECK (instr(cursor_filename, char(0)) = 0),
+
+        CHECK (
+            lower(substr(cursor_filename, -4)) = '.mp4'
+        )
+    )
+"""
+
+
+def _validate_discovery_schema(connection):
+    """Verify the persistent discovery state definition."""
+
+    row = connection.execute(
+        """
+        SELECT sql
+        FROM sqlite_schema
+        WHERE type = 'table'
+        AND name = 'archive_discovery_state'
+        """
+    ).fetchone()
+
+    if (
+        row is None
+        or row[0] is None
+        or " ".join(row[0].split())
+        != " ".join(DISCOVERY_SCHEMA_SQL.split())
+    ):
+        raise ValueError(
+            "Unexpected archive discovery state schema"
+        )
+
+
+def _create_discovery_schema(connection):
+    """Create the version 6 discovery continuation state."""
+
+    connection.execute(DISCOVERY_SCHEMA_SQL)
+
+    _validate_discovery_schema(connection)
+
+
 def _validate_location_index(connection, name, columns):
     """Verify the active recording location index."""
 
@@ -636,6 +748,7 @@ def initialize_catalog(connection):
                 _create_archive_schema(connection)
                 _migrate_location_index(connection)
                 _create_retry_schema(connection)
+                _create_discovery_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -652,6 +765,7 @@ def initialize_catalog(connection):
                 _create_archive_schema(connection)
                 _migrate_location_index(connection)
                 _create_retry_schema(connection)
+                _create_discovery_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -668,6 +782,7 @@ def initialize_catalog(connection):
 
                 _migrate_location_index(connection)
                 _create_retry_schema(connection)
+                _create_discovery_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -689,6 +804,29 @@ def initialize_catalog(connection):
                 )
 
                 _create_retry_schema(connection)
+                _create_discovery_schema(connection)
+
+                connection.execute(
+                    f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
+                )
+
+                return
+
+            if version == 5:
+
+                if objects != SCHEMA_V5_OBJECTS:
+                    raise ValueError(
+                        "Incomplete or unexpected version 5 schema"
+                    )
+
+                _validate_location_index(
+                    connection,
+                    "idx_current_recording_volume",
+                    ("recording_id", "volume_id"),
+                )
+
+                _validate_retry_schema(connection)
+                _create_discovery_schema(connection)
 
                 connection.execute(
                     f"PRAGMA user_version = {CATALOG_SCHEMA_VERSION}"
@@ -709,6 +847,7 @@ def initialize_catalog(connection):
             )
 
             _validate_retry_schema(connection)
+            _validate_discovery_schema(connection)
 
             return
 
@@ -825,6 +964,7 @@ def initialize_catalog(connection):
         _create_qualification_schema(connection)
         _create_archive_schema(connection)
         _create_retry_schema(connection)
+        _create_discovery_schema(connection)
 
         connection.execute(
             f"PRAGMA application_id = {CATALOG_APPLICATION_ID}"

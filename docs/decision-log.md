@@ -452,3 +452,23 @@ archives and prepared two further reservations.
 
 **Open:** Operational service configuration, persistent
 cursor restoration, SSD acceptance and hardware validation.
+
+## 2026-12-30 — Persistent discovery continuation schema
+
+**Decision:** Store advisory discovery continuation
+state in the recording catalog rather than introducing
+another database or an external checkpoint file.
+
+**Schema:** Catalog version 6 adds
+archive_discovery_state with a composite scope and
+foreign keys to the registered storage volumes.
+
+**Safety:** Cursor state does not replace recording
+identity, qualification evidence or the archive journal.
+
+**Evidence:** Historical version 5 migration on Noctua
+preserved existing data, SQLite integrity and original
+recordings.
+
+**Open:** Transactional cursor persistence and
+coordinated restart recovery.
