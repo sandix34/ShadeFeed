@@ -544,3 +544,10 @@ Integration benchmark: 3.606 seconds.
 
 Full regression: 1717 tests passed.
 Real-recording integration benchmark: 3.284 seconds.
+
+### Recoverable cleanup execution
+
+- test_archive_cleanup_execution.py: 16 tests.
+
+Four-cycle real-recording integration benchmark:
+3.575 seconds, with catalog reopening between transitions.

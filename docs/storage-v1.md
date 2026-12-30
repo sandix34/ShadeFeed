@@ -1799,3 +1799,22 @@ Validated on 2026-12-30.
 - Full regression: 1717 tests passed.
 
 Physical SSD validation remains pending.
+
+### Recoverable archive cleanup execution
+
+Validated on 2026-12-30 with a 100.22 MB recording.
+
+Four successive execution cycles completed successfully:
+authorization, temporary link removal, durable completion
+and idempotent confirmation.
+
+The catalog and volume descriptor were reopened between cycles.
+
+- Independent SHA-256 verification: OK.
+- Original recording and publication history preserved.
+- Archive queue complete count: 1.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Total benchmark duration: 3.575 seconds.
+
+Physical SSD validation remains pending.
