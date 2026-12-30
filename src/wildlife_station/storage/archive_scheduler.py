@@ -219,7 +219,7 @@ def _exclusive_catalog(connection, *, archive_root):
         os.close(fd)
 
 
-def run_archive_cycle(
+def _run_archive_cycle(
     connection,
     binding,
     spec,
@@ -234,6 +234,7 @@ def run_archive_cycle(
     ftp_username=DEFAULT_FTP_USERNAME,
     clock=utc_now,
     monotonic=time.monotonic,
+    catalog_context=None,
 ):
     """Execute a bounded cycle of eligible archive operations."""
 
@@ -296,10 +297,16 @@ def run_archive_cycle(
 
     try:
 
-        with _exclusive_catalog(
-            connection,
-            archive_root=spec.mount_point,
-        ) as verify_catalog:
+        context = (
+            _exclusive_catalog(
+                connection,
+                archive_root=spec.mount_point,
+            )
+            if catalog_context is None
+            else catalog_context
+        )
+
+        with context as verify_catalog:
 
             volume = connection.execute(
                 """
@@ -453,3 +460,38 @@ def run_archive_cycle(
             ArchiveCycleState.STOPPED,
             "Archive scheduler temporarily unavailable",
         )
+
+
+def run_archive_cycle(
+    connection,
+    binding,
+    spec,
+    *,
+    destination_volume_id,
+    max_operations=5,
+    max_duration_seconds=15,
+    retry_policy=ArchiveRetryPolicy(),
+    incoming_root=DEFAULT_INCOMING_ROOT,
+    log_path=Path("/var/log/vsftpd.log"),
+    ftp_directory=DEFAULT_FTP_DIRECTORY,
+    ftp_username=DEFAULT_FTP_USERNAME,
+    clock=utc_now,
+    monotonic=time.monotonic,
+):
+    """Execute an independently locked archive cycle."""
+
+    return _run_archive_cycle(
+        connection,
+        binding,
+        spec,
+        destination_volume_id=destination_volume_id,
+        max_operations=max_operations,
+        max_duration_seconds=max_duration_seconds,
+        retry_policy=retry_policy,
+        incoming_root=incoming_root,
+        log_path=log_path,
+        ftp_directory=ftp_directory,
+        ftp_username=ftp_username,
+        clock=clock,
+        monotonic=monotonic,
+    )

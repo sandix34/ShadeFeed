@@ -432,3 +432,23 @@ interruption recovery.
 **Open:** Automatic recording discovery, service
 configuration, physical SSD acceptance, hardware power
 interruption and endurance validation.
+
+## 2026-12-30 — Coordinated storage orchestration
+
+**Decision:** Execute existing archive work before
+preparing new recordings within a bounded storage cycle.
+
+**Default limits:** Twenty pending operations, five
+execution steps, five preparation attempts and a
+soft thirty-second total cycle budget.
+
+**Safety:** Share a catalog directory lock throughout
+the cycle and prohibit backlog expansion at warning
+capacity or unavailable destination volumes.
+
+**Evidence:** 1527 automated tests passed on Noctua.
+Four coordinated cycles completed two real recording
+archives and prepared two further reservations.
+
+**Open:** Operational service configuration, persistent
+cursor restoration, SSD acceptance and hardware validation.

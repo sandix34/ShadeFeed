@@ -1558,3 +1558,47 @@ incomplete archive reservation.
 
 Operational backlog limits will be coordinated
 by the storage orchestration cycle.
+
+## Coordinated Storage V1 orchestration
+
+The storage orchestrator combines destination volume
+verification, archive execution, persistent queue
+assessment and bounded preparation of new recordings.
+
+A shared exclusive catalog lock prevents cooperating
+storage cycles from overlapping.
+
+Existing archive work receives priority. New preparation
+is limited by the remaining backlog capacity and cycle
+time budget.
+
+Unavailable or inconsistent destination volumes prevent
+processing. Warning capacity permits existing work and
+qualification refresh without expanding the backlog.
+
+### Bench validation — 2026-12-30
+
+- Storage orchestrator tests: 33 passed.
+- Existing archive scheduler tests: 25 passed.
+- Full regression suite: 1527 passed.
+- Coordinated storage cycles: 4.
+- Actual volume protection rejection: passed.
+- Real 4K archives completed: 2.
+- New pending reservations: 2.
+- Duplicate reservations: 0.
+- Independent source and archive SHA-256 verification: passed.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Original recordings unchanged.
+- Ingestion database access: read-only.
+- Actual volume protection unchanged.
+- Total integration duration: 2.427 seconds.
+- Command wall-clock duration: 2.667 seconds.
+
+The integration benchmark used an isolated temporary
+catalog and real recording copies on a simulated
+archive volume. No operational archive volume was mounted.
+
+Physical SSD acceptance, permanent service configuration,
+cursor persistence, temporary-link cleanup, hardware
+interruption and endurance validation remain pending.

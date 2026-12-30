@@ -478,3 +478,13 @@ refresh-only processing, duplicate selection rejection
 and protection against invalid backlog expansion.
 
 Full regression suite: 1494 tests passed on Noctua.
+
+### Storage orchestration tests
+
+test_storage_orchestrator.py contains 33 tests covering
+execution priority, backlog protection, shared catalog
+locking, volume availability, capacity warnings, retry
+clock safety, cursor propagation and bounded cycle
+execution.
+
+Full regression suite: 1527 tests passed on Noctua.
