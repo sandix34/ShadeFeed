@@ -1782,3 +1782,20 @@ Bench validation:
 Temporary hard-link removal was performed manually within
 an isolated benchmark. Automated removal and physical SSD
 validation remain pending.
+
+### Automated archive temporary-link removal
+
+Validated on 2026-12-30.
+
+- Persistent authorization required before removal.
+- Exclusive volume lock and protected directory access.
+- Automated removal of the temporary hard link only.
+- Recovery after database reopening.
+- Final archive SHA-256 verified.
+- Historical evidence and original recording preserved.
+- SQLite integrity OK; foreign key violations: 0.
+- Removal duration: 0.251 seconds.
+- Total benchmark duration: 3.284 seconds.
+- Full regression: 1717 tests passed.
+
+Physical SSD validation remains pending.

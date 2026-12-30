@@ -537,3 +537,10 @@ Full regression suite: 1643 tests passed on Noctua.
 
 Full regression: 1703 tests passed on 2026-12-30.
 Integration benchmark: 3.606 seconds.
+
+### Automated archive cleanup removal
+
+- test_archive_cleanup_removal.py: 14 tests.
+
+Full regression: 1717 tests passed.
+Real-recording integration benchmark: 3.284 seconds.
