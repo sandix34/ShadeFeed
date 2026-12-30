@@ -50,6 +50,20 @@ class ArchiveQueueReport:
     deferred_count: int = 0
     clock_uncertain_count: int = 0
 
+    cleanup_pending: tuple[ArchiveQueueItem, ...] = ()
+    cleanup_pending_count: int = 0
+    cleanup_authorized_count: int = 0
+
+    @property
+    def remaining_cleanup_count(self):
+        return self.cleanup_pending_count - len(self.cleanup_pending)
+
+    @property
+    def cleanup_next_cursor(self):
+        if not self.cleanup_pending:
+            return None
+        return self.cleanup_pending[-1].event_id
+
     @property
     def due_count(self):
 
@@ -284,6 +298,8 @@ def read_archive_queue(
     *,
     limit=10,
     now=None,
+    cleanup_limit=0,
+    cleanup_after_event_id=None,
 ):
     """Read a bounded queue without modifying catalog state."""
 
@@ -308,6 +324,21 @@ def read_archive_queue(
             now,
             "current timestamp",
         )
+
+    if type(cleanup_limit) is not int or not 0 <= cleanup_limit <= 1000:
+        raise ValueError("Invalid cleanup queue limit")
+
+    if cleanup_after_event_id is not None:
+        if (
+            type(cleanup_after_event_id) is not int
+            or cleanup_after_event_id <= 0
+        ):
+            raise ValueError("Invalid cleanup queue cursor")
+
+    cleanup_after = []
+    cleanup_wrap = []
+    cleanup_pending_count = 0
+    cleanup_authorized_count = 0
 
     pending = []
     review = []
@@ -562,6 +593,24 @@ def read_archive_queue(
 
                 complete_count += 1
 
+                if row[18] != "COMPLETE":
+
+                    cleanup_pending_count += 1
+
+                    if row[18] == "AUTHORIZED":
+                        cleanup_authorized_count += 1
+
+                    if (
+                        cleanup_after_event_id is None
+                        or item.event_id > cleanup_after_event_id
+                    ):
+                        target = cleanup_after
+                    else:
+                        target = cleanup_wrap
+
+                    if len(target) < cleanup_limit:
+                        target.append(item)
+
         return ArchiveQueueReport(
             destination_volume_id=destination_volume_id,
             pending=tuple(pending),
@@ -571,6 +620,11 @@ def read_archive_queue(
             complete_count=complete_count,
             deferred_count=deferred_count,
             clock_uncertain_count=clock_uncertain_count,
+            cleanup_pending=tuple(
+                (cleanup_after + cleanup_wrap)[:cleanup_limit]
+            ),
+            cleanup_pending_count=cleanup_pending_count,
+            cleanup_authorized_count=cleanup_authorized_count,
         )
 
     finally:

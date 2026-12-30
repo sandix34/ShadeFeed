@@ -1269,5 +1269,170 @@ class ArchiveQueueTests(unittest.TestCase):
         self.assertFalse(self.db.in_transaction)
 
 
+    def test_registered_archive_selected_for_cleanup(self):
+
+        record = self.publish(self.plan())
+        self.add_location(record)
+
+        report = self.queue(cleanup_limit=5)
+
+        self.assertEqual(report.cleanup_pending_count, 1)
+        self.assertEqual(
+            report.cleanup_pending[0].operation_id,
+            record.plan.operation_id,
+        )
+
+    def test_authorized_cleanup_selected(self):
+
+        record = self.publish(self.plan())
+        location = self.add_location(record)
+        self.add_cleanup_state(record, location)
+
+        report = self.queue(cleanup_limit=5)
+
+        self.assertEqual(report.cleanup_authorized_count, 1)
+        self.assertEqual(len(report.cleanup_pending), 1)
+
+    def test_completed_cleanup_excluded(self):
+
+        self.cleaned_archive()
+        report = self.queue(cleanup_limit=5)
+
+        self.assertEqual(report.cleanup_pending_count, 0)
+        self.assertEqual(report.cleanup_pending, ())
+
+    def test_unregistered_publication_excluded_from_cleanup(self):
+
+        self.publish(self.plan())
+        report = self.queue(cleanup_limit=5)
+
+        self.assertEqual(report.pending_count, 1)
+        self.assertEqual(report.cleanup_pending_count, 0)
+
+    def test_conflicting_cleanup_excluded(self):
+
+        record = self.publish(self.plan())
+        self.add_location(
+            record,
+            snapshot=replace(record.event.snapshot, ctime_ns=4000),
+        )
+
+        report = self.queue(cleanup_limit=5)
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.cleanup_pending_count, 0)
+
+
+    def test_cleanup_selection_is_bounded(self):
+
+        for _ in range(5):
+            self.add_location(self.publish(self.plan()))
+
+        report = self.queue(cleanup_limit=2)
+
+        self.assertEqual(report.cleanup_pending_count, 5)
+        self.assertEqual(len(report.cleanup_pending), 2)
+        self.assertEqual(report.remaining_cleanup_count, 3)
+
+    def test_cleanup_selection_rotates_and_wraps(self):
+
+        records = [self.publish(self.plan()) for _ in range(4)]
+
+        for record in records:
+            self.add_location(record)
+
+        first = self.queue(cleanup_limit=3)
+
+        second = self.queue(
+            cleanup_limit=3,
+            cleanup_after_event_id=first.cleanup_next_cursor,
+        )
+
+        self.assertEqual(
+            [item.event_id for item in second.cleanup_pending],
+            [records[i].event.event_id for i in (3, 0, 1)],
+        )
+
+    def test_cleanup_cursor_beyond_last_event_wraps(self):
+
+        record = self.publish(self.plan())
+        self.add_location(record)
+
+        report = self.queue(
+            cleanup_limit=1,
+            cleanup_after_event_id=record.event.event_id + 100,
+        )
+
+        self.assertEqual(
+            report.cleanup_pending[0].event_id,
+            record.event.event_id,
+        )
+
+    def test_cleanup_selection_disabled_by_default(self):
+
+        self.add_location(self.publish(self.plan()))
+        report = self.queue()
+
+        self.assertEqual(report.cleanup_pending_count, 1)
+        self.assertEqual(report.cleanup_pending, ())
+        self.assertIsNone(report.cleanup_next_cursor)
+
+
+    def test_cleanup_respects_retry_review(self):
+
+        record = self.publish(self.plan())
+        self.add_location(record)
+        self.add_retry_state(record, status="REVIEW")
+
+        report = self.queue(now=2000, cleanup_limit=5)
+
+        self.assertEqual(report.cleanup_pending_count, 0)
+        self.assertEqual(report.review_count, 1)
+
+    def test_cleanup_isolated_by_destination(self):
+
+        self.add_location(self.publish(self.plan("backup")))
+
+        self.assertEqual(
+            self.queue(cleanup_limit=5).cleanup_pending_count, 0
+        )
+        self.assertEqual(
+            self.queue("backup", cleanup_limit=5).cleanup_pending_count, 1
+        )
+
+    def test_cleanup_selection_is_read_only(self):
+
+        self.add_location(self.publish(self.plan()))
+        changes = self.db.total_changes
+
+        self.db.execute("PRAGMA query_only = ON")
+        self.queue(cleanup_limit=5)
+
+        self.assertEqual(self.db.total_changes, changes)
+        self.assertFalse(self.db.in_transaction)
+
+    def test_invalid_cleanup_parameters_rejected(self):
+
+        for value in (-1, True, 1001, "5"):
+            with self.assertRaises(ValueError):
+                self.queue(cleanup_limit=value)
+
+        for value in (-1, 0, True, "5"):
+            with self.assertRaises(ValueError):
+                self.queue(cleanup_after_event_id=value)
+
+    def test_cleanup_and_archive_selection_limits_independent(self):
+
+        for _ in range(3):
+            self.plan()
+            self.add_location(self.publish(self.plan()))
+
+        report = self.queue(limit=1, cleanup_limit=2)
+
+        self.assertEqual(len(report.pending), 1)
+        self.assertEqual(len(report.cleanup_pending), 2)
+        self.assertEqual(report.total_count, 6)
+
+
 if __name__ == "__main__":
     unittest.main()

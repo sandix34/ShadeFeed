@@ -551,3 +551,9 @@ Real-recording integration benchmark: 3.284 seconds.
 
 Four-cycle real-recording integration benchmark:
 3.575 seconds, with catalog reopening between transitions.
+
+### Rotating cleanup queue
+
+14 additional queue tests.
+Full regression: 1747 tests passed.
+5000-operation benchmark: 0.119 seconds median selection.

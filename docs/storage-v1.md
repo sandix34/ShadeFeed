@@ -1818,3 +1818,22 @@ The catalog and volume descriptor were reopened between cycles.
 - Total benchmark duration: 3.575 seconds.
 
 Physical SSD validation remains pending.
+
+### Bounded rotating cleanup queue
+
+Validated on 2026-12-30.
+
+Synthetic catalog: 5000 archive operations.
+
+- Pending cleanup: 3000.
+- Authorized cleanup: 1000.
+- Unique selections across three cycles: 60.
+- Duplicate selections: 0.
+- Median selection duration: 0.119 seconds.
+- Database writes during selection: 0.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+
+Full regression: 1747 tests passed.
+
+Persistent cursor and cleanup cycle integration remain pending.
