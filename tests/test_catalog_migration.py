@@ -22,6 +22,7 @@ def make_version_one(db):
 
     initialize_catalog(db)
 
+    db.execute("DROP TABLE archive_cleanup_state")
     db.execute("DROP TABLE archive_discovery_state")
     db.execute("DROP TABLE archive_retry_state")
     db.execute("DROP INDEX idx_archive_event_identity")
@@ -173,7 +174,7 @@ class CatalogMigrationTests(unittest.TestCase):
         )
 
     def test_new_catalog_uses_current_version(self):
-        self.assertEqual(CATALOG_SCHEMA_VERSION, 6)
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 7)
         self.assertEqual(schema_objects(self.db), SCHEMA_OBJECTS)
         self.assertEqual(
             self.db.execute("PRAGMA user_version").fetchone()[0],

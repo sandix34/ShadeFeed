@@ -519,3 +519,12 @@ test_archive_cleanup_policy.py contains 27 tests
 covering authorization, verified link removal,
 unexpected absence, content corruption, location
 identity conflicts and completed cleanup verification.
+
+### Archive cleanup schema tests
+
+test_archive_cleanup_schema.py contains 24 tests
+covering version 7 migration, schema constraints,
+referential integrity, authorization persistence,
+completion evidence and transaction rollback.
+
+Full regression suite: 1643 tests passed on Noctua.

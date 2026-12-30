@@ -507,3 +507,19 @@ while changing ctime. Original recordings were preserved.
 
 **Open:** Persistent cleanup authorization, completion
 evidence and recovery after interruption.
+
+## 2026-12-30 — Persistent cleanup state schema
+
+**Decision:** Introduce catalog schema version 7
+with a dedicated archive_cleanup_state table.
+
+**Safety:** Bind cleanup authorization to the archive
+operation, publication event and registered location.
+Preserve the historical publication evidence.
+
+**Evidence:** Historical version 6 migration preserved
+all existing rows, including discovery continuation
+and archive retry state. SQLite integrity verified.
+
+**Open:** Transactional authorization, durable cleanup
+completion and restart recovery.

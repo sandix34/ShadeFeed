@@ -1723,3 +1723,36 @@ requires manual review.
 Cleanup authorization was simulated in memory.
 Persistent authorization and physical cleanup execution
 remain to be implemented.
+
+## Persistent archive cleanup schema
+
+Catalog schema version 7 introduces archive_cleanup_state.
+
+Each cleanup state references an archive operation,
+its publication event and a registered archive location.
+
+Authorization and completion are distinct persistent
+states. Completion requires the final inode ctime and
+a completion timestamp.
+
+### Bench validation — 2026-12-30
+
+- Dedicated cleanup schema tests: 24 passed.
+- Full regression suite: 1643 passed.
+- Historical schema version: 6.
+- Migrated schema version: 7.
+- Catalog tables: 10.
+- All existing rows preserved.
+- Persistent discovery cursor unchanged.
+- Migration duration: 0.001892 seconds.
+- Migrated catalog size: 143360 bytes.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Original recording unchanged.
+- Ingestion database access: read-only.
+- Archive file writes: 0.
+- Total benchmark duration: 0.041 seconds.
+- Command wall-clock duration: 0.164 seconds.
+
+Transactional cleanup persistence and physical
+execution remain pending.
