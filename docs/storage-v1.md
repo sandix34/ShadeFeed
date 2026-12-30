@@ -1756,3 +1756,29 @@ a completion timestamp.
 
 Transactional cleanup persistence and physical
 execution remain pending.
+
+### Durable archive cleanup authorization and completion
+
+Validated on 2026-12-30.
+
+- Persistent cleanup authorization bound to publication evidence.
+- Recovery after temporary hard-link removal.
+- Durable file and directory synchronization.
+- Transactional archive location update and cleanup completion.
+- Idempotent completion after database reopening.
+- Cleanup-aware archive queue classification.
+- Preservation of historical publication evidence.
+- Preservation of the original recording and source location.
+
+Bench validation:
+
+- Full regression suite: 1703 tests passed.
+- Final archive SHA-256: verified.
+- SQLite integrity: OK.
+- Foreign key violations: 0.
+- Integration benchmark duration: 3.606 seconds.
+- Actual volume protection remained effective.
+
+Temporary hard-link removal was performed manually within
+an isolated benchmark. Automated removal and physical SSD
+validation remain pending.

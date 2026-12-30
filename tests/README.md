@@ -528,3 +528,12 @@ referential integrity, authorization persistence,
 completion evidence and transaction rollback.
 
 Full regression suite: 1643 tests passed on Noctua.
+
+### Archive cleanup persistence and durability
+
+- test_archive_cleanup_store.py
+- test_archive_cleanup_durability.py
+- test_archive_queue.py
+
+Full regression: 1703 tests passed on 2026-12-30.
+Integration benchmark: 3.606 seconds.

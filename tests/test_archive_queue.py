@@ -1007,5 +1007,267 @@ class ArchiveQueueTests(unittest.TestCase):
         )
 
 
+    def add_cleanup_state(
+        self,
+        record,
+        location_id,
+        *,
+        state="AUTHORIZED",
+        final_ctime_ns=None,
+        event_id=None,
+    ):
+
+        if event_id is None:
+
+            event_id = record.event.event_id
+
+        completed_at = (
+            "2026-12-30T12:00:00Z"
+            if state == "COMPLETE"
+            else None
+        )
+
+        with self.db:
+
+            self.db.execute(
+                """
+                INSERT INTO archive_cleanup_state (
+                    operation_id,
+                    publication_event_id,
+                    location_id,
+                    state,
+                    final_ctime_ns,
+                    completed_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    record.plan.operation_id,
+                    event_id,
+                    location_id,
+                    state,
+                    final_ctime_ns,
+                    completed_at,
+                ),
+            )
+
+    def cleaned_archive(self):
+
+        record = self.publish(self.plan())
+
+        location_id = self.add_location(
+            record,
+            snapshot=replace(
+                record.event.snapshot,
+                ctime_ns=4000,
+            ),
+        )
+
+        self.add_cleanup_state(
+            record,
+            location_id,
+            state="COMPLETE",
+            final_ctime_ns=4000,
+        )
+
+        return record, location_id
+
+    def test_authorized_archive_remains_complete(self):
+
+        record = self.publish(self.plan())
+        location_id = self.add_location(record)
+
+        self.add_cleanup_state(record, location_id)
+
+        report = self.queue()
+
+        self.assertEqual(report.complete_count, 1)
+        self.assertEqual(report.pending_count, 0)
+        self.assertEqual(report.review_count, 0)
+
+    def test_cleaned_archive_remains_complete(self):
+
+        self.cleaned_archive()
+
+        report = self.queue()
+
+        self.assertEqual(report.complete_count, 1)
+        self.assertEqual(report.pending_count, 0)
+        self.assertEqual(report.review_count, 0)
+
+    def test_cleaned_archive_with_completed_retry(self):
+
+        record, _ = self.cleaned_archive()
+
+        self.add_retry_state(
+            record, status="COMPLETE"
+        )
+
+        report = self.queue(now=2000)
+
+        self.assertEqual(report.complete_count, 1)
+        self.assertEqual(report.review_count, 0)
+
+    def test_authorized_state_cannot_explain_new_ctime(self):
+
+        record = self.publish(self.plan())
+
+        location_id = self.add_location(
+            record,
+            snapshot=replace(
+                record.event.snapshot,
+                ctime_ns=4000,
+            ),
+        )
+
+        self.add_cleanup_state(record, location_id)
+
+        report = self.queue()
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.complete_count, 0)
+
+    def test_cleanup_completion_requires_matching_ctime(self):
+
+        record = self.publish(self.plan())
+        location_id = self.add_location(record)
+
+        self.add_cleanup_state(
+            record,
+            location_id,
+            state="COMPLETE",
+            final_ctime_ns=4000,
+        )
+
+        report = self.queue()
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.complete_count, 0)
+
+    def test_unexplained_ctime_change_requires_review(self):
+
+        record = self.publish(self.plan())
+
+        self.add_location(
+            record,
+            snapshot=replace(
+                record.event.snapshot,
+                ctime_ns=4000,
+            ),
+        )
+
+        self.assertEqual(self.queue().review_count, 1)
+
+    def test_cleanup_cannot_explain_inode_change(self):
+
+        record, location_id = self.cleaned_archive()
+
+        with self.db:
+
+            self.db.execute(
+                """
+                UPDATE recording_locations SET inode = 999
+                WHERE location_id = ?
+                """,
+                (location_id,),
+            )
+
+        self.assertEqual(self.queue().review_count, 1)
+
+    def test_cleanup_requires_current_publication_event(self):
+
+        planned = self.plan()
+        published = self.publish(planned)
+
+        location_id = self.add_location(published)
+
+        self.add_cleanup_state(
+            published,
+            location_id,
+            event_id=planned.event.event_id,
+        )
+
+        report = self.queue()
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.complete_count, 0)
+
+    def test_cleanup_requires_matching_location(self):
+
+        first = self.publish(self.plan())
+        second = self.publish(self.plan())
+
+        self.add_location(first)
+        wrong_location = self.add_location(second)
+
+        self.add_cleanup_state(first, wrong_location)
+
+        report = self.queue()
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.complete_count, 1)
+
+    def test_cleanup_before_publication_requires_review(self):
+
+        record = self.plan()
+
+        self.add_cleanup_state(
+            record,
+            record.plan.source_location_id,
+        )
+
+        report = self.queue()
+
+        self.assertEqual(report.review_count, 1)
+        self.assertEqual(report.pending_count, 0)
+
+    def test_ended_cleaned_location_requires_review(self):
+
+        _, location_id = self.cleaned_archive()
+
+        with self.db:
+
+            self.db.execute(
+                """
+                UPDATE recording_locations
+                SET ended_at = '2026-12-30T12:00:00Z'
+                WHERE location_id = ?
+                """,
+                (location_id,),
+            )
+
+        self.assertEqual(self.queue().review_count, 1)
+
+    def test_cleanup_does_not_override_retry_review(self):
+
+        record, _ = self.cleaned_archive()
+
+        self.add_retry_state(
+            record, status="REVIEW"
+        )
+
+        report = self.queue(now=2000)
+
+        self.assertEqual(report.complete_count, 0)
+        self.assertEqual(report.review_count, 1)
+
+    def test_cleanup_queue_reads_do_not_modify_catalog(self):
+
+        self.cleaned_archive()
+
+        changes = self.db.total_changes
+
+        self.db.execute("PRAGMA query_only = ON")
+
+        for _ in range(3):
+
+            self.assertEqual(
+                self.queue().complete_count, 1
+            )
+
+        self.assertEqual(self.db.total_changes, changes)
+        self.assertFalse(self.db.in_transaction)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -119,6 +119,8 @@ def _classify(row):
         destination_path_count,
         destination_active_count,
         matching_location_count,
+        cleanup_state,
+        cleanup_event_id,
     ) = row
 
     journal_state = (
@@ -181,6 +183,25 @@ def _classify(row):
                 "Archive journal proof differs from expected content",
             )
 
+    if cleanup_state is not None:
+
+        if (
+            journal_state != ArchiveState.PUBLISHED
+            or cleanup_event_id != event_id
+            or cleanup_state not in (
+                "AUTHORIZED",
+                "COMPLETE",
+            )
+            or destination_path_count != 1
+            or destination_active_count != 1
+            or matching_location_count != 1
+        ):
+
+            return item(
+                ArchiveQueueState.REVIEW,
+                "Archive cleanup state conflicts with catalog evidence",
+            )
+
     if journal_state == ArchiveState.PUBLISHED:
 
         if (
@@ -191,7 +212,11 @@ def _classify(row):
 
             return item(
                 ArchiveQueueState.CATALOG_COMPLETE,
-                "Published location is registered",
+                (
+                    "Published location is registered with completed cleanup"
+                    if cleanup_state == "COMPLETE"
+                    else "Published location is registered"
+                ),
             )
 
     if (
@@ -371,8 +396,37 @@ def read_archive_queue(
                         AND d.inode = e.inode
                         AND d.size_bytes = e.size_bytes
                         AND d.mtime_ns = e.mtime_ns
-                        AND d.ctime_ns = e.ctime_ns
+                        AND (
+                            (
+                                cleanup.operation_id IS NULL
+                                AND d.ctime_ns = e.ctime_ns
+                            )
+                            OR
+                            (
+                                cleanup.publication_event_id = e.event_id
+                                AND cleanup.location_id = d.location_id
+                                AND (
+                                    (
+                                        cleanup.state = 'AUTHORIZED'
+                                        AND cleanup.final_ctime_ns IS NULL
+                                        AND cleanup.completed_at IS NULL
+                                        AND d.ctime_ns = e.ctime_ns
+                                    )
+                                    OR
+                                    (
+                                        cleanup.state = 'COMPLETE'
+                                        AND typeof(cleanup.final_ctime_ns)
+                                            = 'integer'
+                                        AND cleanup.completed_at IS NOT NULL
+                                        AND d.ctime_ns = cleanup.final_ctime_ns
+                                    )
+                                )
+                            )
+                        )
                 ),
+
+                cleanup.state,
+                cleanup.publication_event_id,
 
                 retry.event_id,
                 retry.status,
@@ -403,6 +457,9 @@ def read_archive_queue(
             LEFT JOIN destination_paths AS paths
                 ON paths.relative_path = o.destination_filename
 
+            LEFT JOIN archive_cleanup_state AS cleanup
+                ON cleanup.operation_id = o.operation_id
+
             LEFT JOIN archive_retry_state AS retry
                 ON retry.operation_id = o.operation_id
 
@@ -426,7 +483,7 @@ def read_archive_queue(
 
         for row in rows:
 
-            item = _classify(row[:18])
+            item = _classify(row[:20])
 
             if (
                 now is not None
@@ -437,7 +494,7 @@ def read_archive_queue(
 
                     decision = _retry_decision(
                         item,
-                        row[18:],
+                        row[20:],
                         now,
                     )
 

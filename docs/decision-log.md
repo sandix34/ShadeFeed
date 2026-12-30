@@ -523,3 +523,18 @@ and archive retry state. SQLite integrity verified.
 
 **Open:** Transactional authorization, durable cleanup
 completion and restart recovery.
+
+### 2026-12-30 — Transactional archive cleanup completion
+
+Cleanup authorization must be persisted before temporary
+archive link removal.
+
+Cleanup completion requires verified physical evidence,
+successful durability synchronization and an atomic catalog
+update.
+
+Historical publication evidence must remain immutable.
+The updated archive location must reflect the legitimate
+ctime change caused by hard-link removal.
+
+Original recordings must remain untouched.
