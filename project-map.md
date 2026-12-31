@@ -22,7 +22,7 @@ markmap:
 - Improve
 - Deploy only after validation
 
-## 2. Current status — 23 December 2026 (feature/ingestion-v1)
+## 2. Current status — 31 December 2026 (feature/storage-v1)
 
 ### Completed
 - Raspberry Pi 5 purchased and initialized
@@ -61,9 +61,50 @@ markmap:
 - Persistent ingestion service, controlled restart, idle SIGKILL and automatic boot bench-tested; 169 stable videos, 167 ordinary online reusable qualifications; 2 historical UNKNOWN videos additionally recovered offline
 - 442 automated test methods passed per operator and independent Linux rerun; isolated active-decode SIGKILL recovery passed; no new external Python dependencies
 
+### Storage V1 foundation
+- Read-only inventory of 169 original recordings
+- Verified SHA-256 content identity
+- Separate persistent SQLite recording catalog
+- Transactional and idempotent recording registration
+- Read-only ingestion qualification assessment
+- Catalog schema version 2 migration
+- Persistent qualification linkage: 169 recordings, 169 links
+- Configurable filesystem capacity monitoring
+- Linux mount point and UUID identification
+- System disk rejection and volume guard
+- Descriptor-based protected archival access
+- Verified staging and exclusive hard-link publication
+- Catalog schema version 3 and persistent archive journal
+- Read-only physical evidence inspection
+- Conservative reconciliation and volume-bound assessment
+- Archive durability and transactional journal recovery
+- Explicit archive source location selection
+- Catalog schema version 4 and multi-volume locations
+- Transactional archive location registration
+- Current transfer evidence and archive candidate eligibility
+- Ingestion database identity verification
+- Protected persistent ingestion source configuration
+- Operational ingestion readiness assessment
+- Integrated archive source verification gate
+- Durable archive operation preparation
+- Recoverable incremental archive execution
+- Catalog schema version 8
+- Persistent discovery and cleanup continuation cursors
+- Recoverable archive cleanup and idempotent retry
+- Integrated bounded storage orchestration
+- 1838 automated tests reported passed on Noctua
+- Integrated 4K archive and cleanup benchmark passed
+- Protected persistent storage service prepared and tested
+- Missing-volume protection and graceful shutdown validated
+- Physical USB3 SSD acceptance bench passed
+- Persistent operational catalog and ingestion binding initialized
+- Initial operational archive and cleanup pairs verified
+- Systemd deployment, boot and retention validation pending
+- [Storage V1 evidence](docs/storage-v1.md)
+
 ### Not yet validated
 - Broader live-transfer interruption and overwrite reconciliation, general operator review/reset; historical FTP outcomes remain UNKNOWN despite successful recovery
-- Media recording index and retention; interruption during active SQLite result writes and 72-hour continuous endurance
+- Operational recording index integration and retention; interruption during active SQLite result writes and 72-hour continuous endurance
 - Full session identity and cross-source correlation, clock reliability offline, persistent state-transition audit
 - Automatic resolution of ambiguous log generations, inaccessible archive recovery, live-service rotation, power failure and dedicated service permissions
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions

@@ -260,3 +260,291 @@ Use one-minute FTP Postpone and defer custom presence detection. Two relevant be
 ## 2026-12-23 — Accept ingestion V1 bench baseline
 
 **Status:** Implementation milestone accepted following operator validation and independent unittest rerun. Two historical UNKNOWN transfers deeply decoded without inventing FTP outcomes. 442 tests passed on Noctua, isolated active-decoding SIGKILL recovery passed, and the persistent service was active at 14:47:55 with NRestarts=0. Merge the feature branch into main retaining history; begin storage work on a separate branch. Keep operational code stable during development: the current systemd unit points at the working checkout, so separate deployment before modifying running ingestion behavior. Endurance, physical power failure, active-write interruption, broader rotation/overwrite/review and least-privilege hardening remain pending. No field deployment implied.
+
+
+## 2026-12-27 — Storage V1 catalog foundation
+
+**Status:** Implemented and bench-validated using temporary
+catalogs and the existing recording collection.
+
+**Decision:** Separate logical recording identity, SHA-256 content
+identity and physical file location. Use a dedicated SQLite
+catalog, independent from the ingestion database.
+
+**Rationale:** Preserve original recordings, prevent duplicate
+registration and retain location history without confusing
+identical content with identical wildlife observations.
+
+**Safety:** Protect recordings by default, reject conflicting
+registration evidence and require explicit review of reused
+historical paths. No automatic deletion or archival is enabled.
+
+**Evidence:** 523 automated tests passed on Noctua. Two-pass
+registration of 169 recordings preserved all recording identities,
+with zero duplicate registrations.
+
+**Open:** Qualification integration, physical SSD identity,
+mount protection, archival recovery, remote download verification,
+retention enforcement and power-loss validation.
+
+
+
+## 2026-12-28 — Persistent qualification linkage
+
+**Status:** Implemented and bench-validated using temporary catalogs.
+
+**Decision:** Read ingestion qualification evidence without writing
+to the ingestion database. Associate qualification observations
+with matching recording locations and preserve qualification history.
+
+**Schema:** Catalog version 2 introduces recording_qualifications
+and transactional migration from version 1.
+
+**Evidence:** 592 automated tests passed on Noctua. Two-pass
+validation preserved all 169 recording and qualification links
+without duplicates.
+
+**Open:** Operational ingestion source identity, live-file eligibility,
+physical volume verification and SSD integration.
+
+**Documentation deliverables:** Maintain database architecture,
+entity-relationship diagrams, data dictionary and recording lifecycle
+documentation as the storage architecture evolves.
+
+
+
+## 2026-12-28 — Conservative storage volume guard
+
+**Status:** Implemented and bench-validated for rejection scenarios.
+
+**Decision:** Require an exact mount point, matching filesystem
+UUID and block device, and a parent disk different from the system
+disk. Recheck volume identity after capacity inspection.
+
+**Capacity policy:** Configurable warning threshold of 15 percent
+and critical threshold of 5 percent available capacity. These
+thresholds do not trigger deletion.
+
+**Evidence:** 688 tests passed. Six real rejection scenarios passed
+on Noctua, including an alternate partition of the system disk.
+
+**Open:** Valid SSD acceptance, protected descriptor-based writes,
+disconnect recovery, physical power failure and archival validation.
+Point-in-time verification alone does not ensure safe later writes.
+
+
+## 2026-12-28 — Persistent ingestion source binding
+
+**Status:** Implemented and bench-validated using a temporary
+configuration and the operational ingestion database.
+
+**Decision:** Persist ingestion source identity in a private,
+versioned JSON file independent of both SQLite databases.
+
+**Rationale:** Preserve source identity across application
+restarts and prevent silent re-enrollment of a replaced
+ingestion database.
+
+**Safety:** Require private permissions, exclusive publication,
+file and directory synchronization, strict format validation
+and read-only ingestion access. Never overwrite an existing
+binding automatically.
+
+**Evidence:** 1133 automated tests passed on Noctua.
+Independent enrollment and verification processes preserved
+the source identity and all 169 accessible qualifications.
+
+**Open:** Operational configuration installation, ingestion
+log readiness verification and archival orchestration.
+
+## 2026-12-29 — Durable archive preparation
+
+**Decision:** Separate archive preparation from physical
+archive execution. Use stable operation identifiers and
+recording UUID-based destination filenames while preserving
+original filenames in SQLite.
+
+**Safety:** Require current verified source evidence,
+registered distinct filesystem identities and persistent
+qualification linkage. Preserve interrupted preparation
+progress through independent transactions.
+
+**Evidence:** 29 additional unit tests and 1220 total tests
+passed. Real-recording preparation and catalog reopening
+preserved all three reservations without duplication.
+
+**Open:** Protected execution, destination SSD acceptance,
+interruption testing and operational service integration.
+
+## 2026-12-29 — Recoverable archive execution
+
+**Decision:** Execute one archive transition at a time,
+using fresh source evidence, protected destination access
+and the persistent operation journal.
+
+**Safety:** Serialize cooperating executors through an
+exclusive directory lock. Preserve original recordings
+and retain temporary hard links until a separately
+validated cleanup policy is implemented.
+
+**Evidence:** 1245 automated tests passed. Two real 4K
+recordings completed normal and interruption-recovery
+execution in an isolated benchmark.
+
+**Open:** Operational orchestration, hardware acceptance,
+safe temporary-link cleanup, remote retrieval and
+validated retention policy.
+
+## 2026-12-29 — Persistent archive retry scheduling
+
+**Decision:** Use configurable exponential backoff for
+transient archive execution failures. Retain manual review
+states and detect backward clock changes.
+
+**Schema:** Catalog version 5 adds archive_retry_state
+with a composite relationship to archive journal events.
+
+**Evidence:** 1329 automated tests passed. Historical
+version 4 migration preserved all existing catalog rows.
+A deferred retry state survived database reopening.
+
+**Open:** Transactional retry updates, bounded scheduling,
+periodic execution and operational clock validation.
+
+## 2026-12-29 — Bounded archive scheduler
+
+**Decision:** Execute one transition per selected archive
+operation during each bounded scheduling cycle.
+
+**Safety:** Exclude deferred and suspended operations,
+serialize cooperating scheduler cycles using a catalog
+directory lock, require a verified destination volume
+and stop when execution outcome persistence fails.
+
+**Default limits:** Five operations per cycle and a soft
+15-second time budget between operations.
+
+**Evidence:** 1402 automated tests passed. Two real 4K
+recordings completed an integrated scheduling benchmark
+with eight persisted attempts and successful simulated
+interruption recovery.
+
+**Open:** Automatic recording discovery, service
+configuration, physical SSD acceptance, hardware power
+interruption and endurance validation.
+
+## 2026-12-30 — Coordinated storage orchestration
+
+**Decision:** Execute existing archive work before
+preparing new recordings within a bounded storage cycle.
+
+**Default limits:** Twenty pending operations, five
+execution steps, five preparation attempts and a
+soft thirty-second total cycle budget.
+
+**Safety:** Share a catalog directory lock throughout
+the cycle and prohibit backlog expansion at warning
+capacity or unavailable destination volumes.
+
+**Evidence:** 1527 automated tests passed on Noctua.
+Four coordinated cycles completed two real recording
+archives and prepared two further reservations.
+
+**Open:** Operational service configuration, persistent
+cursor restoration, SSD acceptance and hardware validation.
+
+## 2026-12-30 — Persistent discovery continuation schema
+
+**Decision:** Store advisory discovery continuation
+state in the recording catalog rather than introducing
+another database or an external checkpoint file.
+
+**Schema:** Catalog version 6 adds
+archive_discovery_state with a composite scope and
+foreign keys to the registered storage volumes.
+
+**Safety:** Cursor state does not replace recording
+identity, qualification evidence or the archive journal.
+
+**Evidence:** Historical version 5 migration on Noctua
+preserved existing data, SQLite integrity and original
+recordings.
+
+**Open:** Transactional cursor persistence and
+coordinated restart recovery.
+
+## 2026-12-30 — Automatic cursor persistence
+
+**Decision:** Restore and save discovery continuation
+inside coordinated storage cycles.
+
+**Safety:** Use the shared catalog lock, transactional
+compare-and-set persistence and attempted-candidate
+verification before advancing the cursor.
+
+**Failure handling:** Stop the cycle when persistence
+cannot be verified. Retain committed archive work for
+subsequent recovery.
+
+**Evidence:** Four integrated cycles restored persistent
+progress and completed two real recording archives.
+Original recordings and physical volume protection
+remained unchanged.
+
+## 2026-12-30 — Conservative temporary-link cleanup
+
+**Decision:** Separate cleanup authorization, physical
+link removal and durable completion verification.
+
+**Safety:** Require an independently registered archive
+with matching physical content and publication evidence.
+Never treat an unauthorized missing temporary link as
+successful cleanup.
+
+**Evidence:** Five physical cleanup decisions passed.
+Hard-link removal preserved recording content and inode
+while changing ctime. Original recordings were preserved.
+
+**Open:** Persistent cleanup authorization, completion
+evidence and recovery after interruption.
+
+## 2026-12-30 — Persistent cleanup state schema
+
+**Decision:** Introduce catalog schema version 7
+with a dedicated archive_cleanup_state table.
+
+**Safety:** Bind cleanup authorization to the archive
+operation, publication event and registered location.
+Preserve the historical publication evidence.
+
+**Evidence:** Historical version 6 migration preserved
+all existing rows, including discovery continuation
+and archive retry state. SQLite integrity verified.
+
+**Open:** Transactional authorization, durable cleanup
+completion and restart recovery.
+
+### 2026-12-30 — Transactional archive cleanup completion
+
+Cleanup authorization must be persisted before temporary
+archive link removal.
+
+Cleanup completion requires verified physical evidence,
+successful durability synchronization and an atomic catalog
+update.
+
+Historical publication evidence must remain immutable.
+The updated archive location must reflect the legitimate
+ctime change caused by hard-link removal.
+
+Original recordings must remain untouched.
+
+### 2026-12-30 — Persistent cleanup continuation
+
+Store cleanup rotation independently for each destination volume.
+
+The cursor references a historical archive event and is used
+only for scheduling. It must never authorize physical removal.
+
+The cleanup executor must independently verify authorization,
+volume identity and physical evidence before any removal.

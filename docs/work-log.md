@@ -15,8 +15,17 @@ Track operator work sessions separately from technical decisions and unattended 
 | 2026-12-20 | 15:39:17 | 17:21:20 (last retrieved timestamp) | at least 1 h 42 min 03 s (reconstructed) | Transfer correlation, persistent state, expiry, integrated runner, file path resolver |
 | 2026-12-22 | 16:08:50 | 18:51:36 | 2 h 42 min 46 s (elapsed) | Media qualification engine, persistent retry/review limits and offline recovery |
 | 2026-12-23 | 12:48:59 | 14:47:55 | 1 h 58 min 56 s (elapsed technical checkpoint) | Concurrent ingestion, live FTP, systemd recovery, offline recovery and active-decode interruption |
+| 2026-12-27 | 16:53:01 | 17:47:19 | 54 min 18 s (elapsed technical checkpoint) | Storage inventory, SHA-256, persistent catalog and registration |
+| 2026-12-28 | 15:35:20 | 16:09:20 | 34 min (elapsed technical checkpoint) | Qualification reader, catalog migration and linkage |
+| 2026-12-28 | 16:13:39 | 16:44:16 | at least 30 min 37 s (technical checkpoint) | Capacity, mount inspection, UUID identification and volume guard |
+| 2026-12-28 | 16:49:30 | 17:42:51 | 53 min 21 s (elapsed technical checkpoint) | Protected archival writes, schema V3 and archive journal |
+| 2026-12-28 | 17:42:51 | 18:26:07 | 43 min 16 s (elapsed technical checkpoint) | Archive reconciliation and transactional recovery |
+| 2026-12-28 | 18:26:07 | 19:02:07 | 36 min (elapsed technical checkpoint) | Multi-volume catalog, archive location registration and candidate eligibility |
+| 2026-12-28 | 19:02:07 | 19:32:41 | 30 min 34 s (elapsed technical checkpoint) | Ingestion source identity and persistent configuration |
+| 2026-12-28 | 19:32:41 | 19:43:39 | 10 min 58 s (elapsed technical checkpoint) | Operational ingestion readiness |
+| 2026-12-29 | 16:28:48 | 17:08:30 | 39 min 42 s (elapsed technical checkpoint) | Archive source verification, preparation and execution |
 
-**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = **12 h 59 min 01 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
+**Cumulative recorded work time:** 48 min confirmed + 3 h 33 min 46 s previously reconstructed + at least 3 h 55 min 33 s reconstructed on 20 December = at least 8 h 17 min 19 s before 22 December; plus 2 h 42 min 46 s elapsed on 22 December = 11 h 00 min 05 s through 22 December; plus 1 h 58 min 56 s elapsed on 23 December = 12 h 59 min 01 s through 23 December; plus 54 min 18 s on 27 December = 13 h 53 min 19 s through 27 December; plus 34 min on 28 December = 14 h 27 min 19 s through the first 28 December session; plus at least 30 min 37 s in the second session = 14 h 57 min 56 s through the second session; plus 53 min 21 s in the third session = 15 h 51 min 17 s through the third session; plus 43 min 16 s in the fourth session = 16 h 34 min 33 s through the fourth session; plus 36 min in the fifth session = 17 h 10 min 33 s; plus 30 min 34 s in the sixth session = 17 h 41 min 07 s through the sixth session; plus 10 min 58 s in the seventh session = 17 h 52 min 05 s through 28 December; plus 39 min 42 s on 29 December = 18 h 31 min 47 s; plus 1 h 03 min 43 s reconstructed on 29 December = 19 h 35 min 30 s; plus 34 min 55 s in the first 30 December session = 20 h 10 min 25 s; plus 2 h 00 min 20 s in the second session = **22 h 10 min 45 s** combined recorded/reconstructed session time. This is not the total time invested since project inception.
 
 Reconstructed times use conversation message timestamps in Europe/Paris, not a stopwatch. On 13 December the explicit snack-break request and resumption bound a 7 min 03 s pause, excluded from the total; the final push confirmation bounds the end. Other idle intervals are not measured. On 20 December, retrieved conversation timestamps bound the first block at 13:15:08–15:28:38 CET and the second block from 15:39:17 CET to at least 17:21:20 CET (last retrieved assistant message before the operator confirmed the final pushes and ended the session). The explicit 10 min 39 s break is excluded; other idle intervals were not measured. The final confirmation time was not available precisely, so the second block and cumulative total are lower-bound conversation reconstructions, not stopwatch measurements. The earlier approximately 15:29 estimate is superseded by the retrieved pause timestamp.
 
@@ -140,3 +149,279 @@ Operator terminal timestamp confirms the session boundary at 18:51:36 CET. Exten
 - Independent rerun of 442 tests using the repository Python sources on Linux/Python 3.12.16: OK (5.884 s). Final technical checkpoint at 14:47:55 CET: clean synchronized branch, 442 tests passed in 3.702 s on Noctua, ingestion service active (PID 2297, NRestarts=0). Total elapsed on 23 December 1 h 58 min 56 s, including test waits; repository closure work after the checkpoint is excluded.
 
 **Closure decision:** Ingestion V1 implementation is accepted for the bench baseline; merge to main preserving history and start storage on a separate feature branch. Field deployment is not approved by this milestone. Real power failure, sustained endurance, general review/overwrite/rotation and least-privilege hardening remain open.
+
+
+## 2026-12-27 — Storage V1 foundation
+
+- Confirmed terminal timestamps: 16:53:01–17:47:19 CET.
+- Elapsed technical session: 54 min 18 s, including test waits.
+  Subsequent documentation work is excluded.
+- Created a separate Git worktree and Python virtual environment,
+  preserving the operational ingestion checkout on main.
+- Implemented read-only recording inventory, SHA-256 content
+  identity, persistent SQLite catalog and transactional registration.
+- Added 81 unit tests; operator confirmed 523 total tests passed
+  on Noctua.
+- Validated 169 original recordings totaling 9,093,972,524 bytes.
+- All recordings had unique content hashes.
+- Two-pass registration validation completed in 201.385 seconds,
+  with no duplicate registrations or changed recording identities.
+- Original file snapshots remained unchanged.
+- SQLite integrity check passed; no foreign key violations.
+- Four implementation commits pushed through eb9e336.
+- Umbra disconnected; SSD not required for this session.
+
+**Next:** Integrate ingestion qualification evidence with storage,
+verify physical storage volumes, implement disk monitoring and
+design recoverable archival operations. No automated deletion.
+
+
+
+## 2026-12-28 — Ingestion and storage catalog linkage
+
+- Confirmed terminal timestamps: 15:35:20–16:09:20 CET.
+- Elapsed technical session: 34 minutes, including test waits.
+- Ingestion service active; isolated storage worktree retained.
+- Implemented read-only qualification reader and conservative
+  storage assessment.
+- Migrated the catalog schema from version 1 to version 2.
+- Implemented transactional qualification linkage.
+- Added 69 unit tests; operator confirmed 592 total tests passed
+  on Noctua.
+- Validated 169 recordings and 169 qualification links.
+- Assessment: 166 QUALIFIED and 3 UNCERTAIN.
+- Two complete integration passes in 200.392 seconds.
+- No duplicate registrations or qualification links.
+- SQLite integrity OK; zero foreign key violations.
+- Original file snapshots and persistent identifiers unchanged.
+- Development commits pushed through ea197bb.
+
+**Next:** Physical volume identification, disk capacity monitoring,
+SSD mount protection and operational source identity management.
+No automatic archival or deletion enabled.
+
+
+
+## 2026-12-28 — Physical storage verification
+
+- Recorded timestamps: 16:13:39–16:44:16 CET.
+- Elapsed documented interval: 30 min 37 s.
+- Implemented filesystem capacity monitoring, mountinfo parsing,
+  UUID resolution, block device topology and volume guard.
+- Added 96 unit tests; operator confirmed 688 total tests passed
+  on Noctua.
+- Available microSD capacity: 204.906 GiB at measurement time.
+- All six real volume rejection scenarios passed.
+- Development commits pushed through 7ee0a45.
+- No SSD was connected and no archival writes were performed.
+
+**Next:** Descriptor-based safe archival writes, verified file
+copies, transactional archive tracking and interruption recovery.
+
+
+
+## 2026-12-28 — Protected archival operations
+
+- Recorded timestamps: 16:49:30–17:42:51 CET.
+- Elapsed technical interval: 53 min 21 s.
+- Implemented protected directory descriptor access.
+- Implemented verified staging and exclusive archive publication.
+- Migrated the catalog to schema version 3.
+- Implemented transactional archive planning and event history.
+- Added 153 unit tests; 841 total tests passed on Noctua.
+- Validated persistent journal states using a real recording
+  and an isolated temporary destination.
+- Integration duration: 3.002 seconds.
+- Original recording and catalog locations unchanged.
+- SQLite integrity OK; zero foreign key violations.
+
+**Next:** Inspect physical archive evidence and reconcile
+interrupted operations conservatively. Physical SSD acceptance
+and unexpected interruption testing remain pending.
+
+
+## 2026-12-28 — Archive reconciliation and recovery
+
+- Recorded timestamps: 17:42:51–18:26:07 CET.
+- Elapsed technical interval: 43 min 16 s.
+- Implemented read-only physical evidence inspection.
+- Implemented conservative reconciliation decisions.
+- Implemented catalog-to-volume identity binding.
+- Implemented archive recovery durability verification.
+- Implemented transactional recovery of missing journal events.
+- Added 144 unit tests; 985 total tests passed on Noctua.
+- Verified recovery of missing STAGED and PUBLISHED events.
+- Simulated synchronization failure and transaction rollback.
+- Successful staging recovery: 0.528 seconds.
+- Successful publication recovery: 0.856 seconds.
+- Full recovery integration test: 4.031 seconds.
+- Original recordings and location records preserved.
+- SQLite integrity OK; zero foreign key violations.
+
+**Next:** Explicit source location selection, catalog schema
+migration and registration of verified archive locations.
+
+
+## 2026-12-28 — Multi-volume archive catalog
+
+- Recorded timestamps: 18:26:07–19:02:07 CET.
+- Elapsed technical interval: 36 minutes.
+- Implemented explicit archive source location selection.
+- Migrated the catalog to schema version 4.
+- Implemented transactional archive location registration.
+- Validated current transfer evidence and archive eligibility.
+- Added 92 unit tests; 1077 total tests passed on Noctua.
+- Archive candidates: 166; uncertain recordings: 3.
+- Original recordings and catalog identities preserved.
+- No original recordings deleted.
+
+## 2026-12-28 — Persistent ingestion source identity
+
+- Recorded timestamps: 19:02:07–19:32:41 CET.
+- Elapsed technical interval: 30 min 34 s.
+- Implemented ingestion database identity verification.
+- Implemented protected persistent source configuration.
+- Added 56 unit tests; 1133 total tests passed on Noctua.
+- Verified source identity across two independent processes.
+- All 169 qualification records remained accessible.
+- Ingestion database writes: 0.
+- Existing source identity replacement rejected.
+- Operational source configuration not installed.
+
+**Next:** Verify operational ingestion log readiness,
+integrate archive components into an orchestrator and
+prepare physical SSD acceptance.
+
+
+## 2026-12-28 — Operational ingestion readiness
+
+- Recorded timestamps: 19:32:41–19:43:39 CET.
+- Elapsed technical interval: 10 min 58 s.
+- Implemented read-only operational ingestion readiness.
+- Added 30 unit tests; 1163 total tests passed on Noctua.
+- 100 real readiness assessments returned READY.
+- Mean assessment duration: 0.701 milliseconds.
+- Database writes: 0.
+- Original recordings preserved.
+
+**Next:** Storage V1 archival orchestration.
+Physical SSD acceptance and endurance testing remain pending.
+
+
+## 2026-12-29 — Integrated archive execution
+
+- Recorded timestamps: 16:28:48–17:08:30 CET.
+- Elapsed technical checkpoint: 39 min 42 s.
+- Implemented integrated archive source verification.
+- Implemented durable and idempotent archive preparation.
+- Implemented recoverable incremental archive execution.
+- Added 82 tests; 1245 total tests passed on Noctua.
+- Validated normal execution on a real recording.
+- Validated recovery from simulated staging and publication
+  journal interruptions on another real recording.
+- Full execution benchmark: 8.207 seconds.
+- Independent SHA-256 verification: passed.
+- Duplicate archive registrations: 0.
+- SQLite integrity OK; zero foreign key violations.
+- Original recordings and operational volume protection preserved.
+- Development commits pushed through 2eccf9d.
+
+**Next:** Bounded operational archive scheduling, persistent
+service configuration, physical SSD acceptance and controlled
+hardware interruption testing.
+
+## 2026-12-29 — Archive scheduling continuation
+
+- Reconstructed interval: 17:08:30–18:12:13 CET.
+- Elapsed interval: 1 h 03 min 43 s.
+- End bounded by GitHub commit 1053345.
+- Implemented prioritized archive queue and optimized queries.
+- Implemented persistent retry state and bounded scheduling.
+- Implemented bounded archive discovery.
+- Original recordings and operational ingestion preserved.
+
+## 2026-12-30 — First storage session
+
+- Recorded timestamps: 13:29:19–14:04:14 CET.
+- Elapsed interval: 34 min 55 s.
+- Implemented fair candidate rotation, backlog protection
+  and coordinated storage orchestration.
+- Validated integrated execution on real recordings.
+- Physical SSD and USB adapter ordered.
+
+## 2026-12-30 — Durable archive cleanup
+
+- Recorded timestamps: 14:16:53–16:17:13 CET.
+- Elapsed interval: 2 h 00 min 20 s.
+- Implemented persistent discovery continuation.
+- Implemented transactional archive cleanup authorization,
+  verified removal and recoverable cleanup execution.
+- Implemented bounded rotating cleanup selection.
+- Migrated catalog schema from version 5 to version 8
+  through successive validated migrations.
+- Full regression: 1759 automated tests passed on Noctua.
+- Cleanup execution benchmark: 3.575 seconds.
+- Cleanup queue: 5000 operations, 0.119 seconds median.
+- Original recordings and historical evidence preserved.
+- SQLite integrity verified; no foreign key violations.
+
+**Next:** Persistent cleanup cursor access, cleanup cycle
+integration, operational service configuration and physical
+SSD acceptance.
+
+## 2026-12-31 — Integrated storage cleanup
+
+- Documented interval: 12:46:07–13:44:36 CET.
+- Elapsed interval: 58 min 29 s, bounded by the first
+  recorded commit and the final technical checkpoint.
+  Earlier work and subsequent documentation are excluded.
+- Implemented persistent cleanup cursor access and bounded
+  autonomous cleanup scheduling.
+- Implemented cleanup-aware archive retry confirmation.
+- Integrated archive execution, cleanup and preparation.
+- Full regression: 1812 tests reported passed on Noctua.
+- Integrated benchmark: two real 4K HEVC recording copies.
+- Total benchmark duration: 4.860 seconds.
+- Original recordings and SHA-256 identities preserved.
+- SQLite integrity OK; no foreign key violations.
+- Implementation commits pushed through 860fc97.
+
+**Next:** Permanent storage service configuration, physical
+SSD acceptance, operational retention and endurance testing.
+
+## 2026-12-31 — Persistent storage service preparation
+
+- Documented extension: 13:44:36–14:05:11 CET.
+- Elapsed interval: 20 min 35 s.
+- Implemented protected periodic storage supervision and CLI.
+- Added 26 automated tests.
+- Full regression: 1838 tests reported passed on Noctua.
+- Prepared systemd service and destination configuration template.
+- Real-process missing-volume and graceful SIGTERM benchmark passed.
+- Benchmark duration: 2.241 seconds.
+- No archive writes or catalog changes.
+- Implementation commit synchronized: 6f12fe7.
+
+**Next:** Receive and identify the physical SSD, provision the
+operational catalog and persistent source binding, configure
+the verified destination UUID and validate service deployment.
+
+## 2026-12-31 — Physical SSD and operational storage
+
+- Recorded terminal interval: 16:57:31–18:07:58 CET.
+- Elapsed interval: 1 h 10 min 27 s, including test waits.
+- PNY SSD identified, SMART-verified, partitioned and formatted.
+- Secure persistent UUID-based mount configured.
+- Physical volume guard and missing-volume protection validated.
+- Direct fio benchmark: 330 MB/s write and 374 MB/s read.
+- No I/O errors or Raspberry Pi throttling flags.
+- First physical archive/cleanup benchmark: 2.699 seconds.
+- Operational catalog and persistent source binding initialized.
+- Five completed operational archive/original pairs verified.
+- No original recordings deleted.
+- Storage service mount ordering updated through 9bf9a1b.
+
+**Next:** Merge the validated Storage V1 implementation to
+the stable branch and deploy the permanent systemd service.
+
+**Cumulative documented work time: 24 h 40 min 16 s.**
