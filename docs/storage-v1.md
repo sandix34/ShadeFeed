@@ -2011,3 +2011,35 @@ Operational catalog:
 Storage service mount ordering adjusted in commit 9bf9a1b.
 Systemd installation, boot validation, physical interruption,
 source retention and endurance remain pending.
+
+## Operational systemd deployment and boot validation
+
+Validated on Noctua on 2026-12-31, following the Storage V1 merge
+to main and the service Python module launch correction (9fac650).
+
+- Full regression on the merged baseline: 1838 tests reported passed.
+- The installed service uses the production checkout and virtual
+  environment, with PYTHONPATH set to its src directory.
+- Systemd unit verification and archive mount ordering checked.
+- The service started at 18:18:14 CET and advanced bounded archive
+  and cleanup cycles against the persistent operational catalog.
+- A supervised stop at 18:19:55 completed after seven cycles with
+  STOP_REQUESTED, Result=success and ExecMainStatus=0.
+- At that offline checkpoint: 40 catalogued recordings, 20 completed
+  archives, 20 pending archives, five pending cleanups, zero review
+  items, and cleanup states AUTHORIZED=5 and COMPLETE=15.
+- Catalog integrity check passed; 169 original videos were still present.
+- Restart at 18:22:06 resumed processing with NRestarts=0.
+- Following a reboot, the UUID-backed archive partition mounted with
+  rw,nosuid,nodev,noexec,noatime; vsftpd, camera monitor, ingestion and
+  storage services were all active.
+- Post-boot storage PID 1138, NRestarts=0; repeated FINISHED cycles
+  observed in the journal through 18:28:44 CET.
+- Final documented terminal checkpoint: 18:30:08 CET.
+
+This validates normal startup, graceful stop, restart and automatic
+boot with the SSD present. Final backlog convergence and a post-boot
+catalog integrity check were not recorded at this checkpoint.
+Source retention/deletion policy, controlled interruption during active
+operations, physical power-loss recovery and long-duration endurance
+remain to be validated. No field deployment or 4G validation claimed.
