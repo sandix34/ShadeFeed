@@ -1198,5 +1198,242 @@ class StorageOrchestratorTests(unittest.TestCase):
         self.assertEqual(self.persisted_cursor(), cursor)
 
 
+    def make_cleanup_report(self, state=None):
+
+        from wildlife_station.storage.archive_cleanup_scheduler import (
+            CleanupCycleAttempt,
+            CleanupCycleReport,
+            CleanupCycleState,
+        )
+        from wildlife_station.storage.archive_cleanup_execution import (
+            CleanupExecutionResult,
+            CleanupExecutionState,
+        )
+
+        state = state or CleanupCycleState.FINISHED
+
+        attempt = CleanupCycleAttempt(
+            operation_id="cleanup-operation",
+            event_id=1,
+            execution=CleanupExecutionResult(
+                operation_id="cleanup-operation",
+                state=CleanupExecutionState.ADVANCED,
+                reason="Synthetic cleanup",
+            ),
+        )
+
+        return CleanupCycleReport(
+            state=state,
+            reason="Synthetic cleanup cycle",
+            queue=None,
+            attempts=(
+                (attempt,)
+                if state == CleanupCycleState.FINISHED
+                else ()
+            ),
+            restored_cursor=None,
+            saved_cursor=None,
+            duration_seconds=0.1,
+        )
+
+    def cleanup_queue(self, pending=0):
+
+        return replace(
+            self.make_queue(pending=pending),
+            cleanup_pending_count=1,
+            complete_count=1,
+        )
+
+    def test_cleanup_between_execution_and_preparation(self):
+
+        self.queue.side_effect = (
+            self.make_queue(pending=1),
+            self.cleanup_queue(),
+            self.make_queue(),
+            self.make_queue(),
+        )
+
+        calls = []
+
+        def execute(*args, **kwargs):
+            calls.append("execute")
+            return self.execution_report
+
+        def cleanup(*args, **kwargs):
+            calls.append("cleanup")
+            with kwargs["catalog_context"] as verify:
+                verify()
+                fd = os.open(
+                    self.root, os.O_RDONLY | os.O_DIRECTORY
+                )
+                try:
+                    with self.assertRaises(BlockingIOError):
+                        fcntl.flock(
+                            fd, fcntl.LOCK_EX | fcntl.LOCK_NB
+                        )
+                finally:
+                    os.close(fd)
+            return self.make_cleanup_report()
+
+        def prepare(*args, **kwargs):
+            calls.append("prepare")
+            return self.batch_report
+
+        self.executor.side_effect = execute
+        self.preparer.side_effect = prepare
+
+        with patch.object(
+            module, "_run_cleanup_cycle", side_effect=cleanup
+        ) as cleaner:
+
+            result = self.run_cycle()
+
+        self.assertEqual(
+            calls, ["execute", "cleanup", "prepare"]
+        )
+        self.assertEqual(result.cleanup_attempted_count, 1)
+        self.assertEqual(
+            result.queue_after_cleanup.cleanup_pending_count, 0
+        )
+        self.assertEqual(
+            cleaner.call_args.kwargs["max_operations"], 5
+        )
+        self.assertEqual(
+            cleaner.call_args.kwargs["max_duration_seconds"], 10
+        )
+
+    def test_cleanup_only_cycle_is_not_idle(self):
+
+        self.queue.return_value = self.cleanup_queue()
+
+        with patch.object(
+            module, "_run_cleanup_cycle",
+            return_value=self.make_cleanup_report(),
+        ):
+
+            result = self.run_cycle()
+
+        self.assertEqual(result.state, StorageCycleState.FINISHED)
+        self.assertEqual(result.cleanup_attempted_count, 1)
+        self.executor.assert_not_called()
+
+    def test_cleanup_failures_stop_preparation(self):
+
+        self.queue.return_value = self.cleanup_queue()
+
+        for state in (
+            module.CleanupCycleState.STOPPED,
+            module.CleanupCycleState.BUSY,
+            module.CleanupCycleState.UNAVAILABLE,
+        ):
+
+            with self.subTest(state=state), patch.object(
+                module, "_run_cleanup_cycle",
+                return_value=self.make_cleanup_report(state),
+            ):
+
+                result = self.run_cycle()
+
+                self.assertEqual(result.state.value, state.value)
+                self.assertIsNone(result.queue_after)
+
+        self.preparer.assert_not_called()
+
+    def test_cleanup_uses_remaining_global_budget(self):
+
+        elapsed = [0]
+        self.queue.return_value = self.cleanup_queue(pending=1)
+
+        def execute(*args, **kwargs):
+            elapsed[0] = 7
+            return self.execution_report
+
+        def cleanup(*args, **kwargs):
+            elapsed[0] = 10
+            return self.make_cleanup_report()
+
+        self.executor.side_effect = execute
+
+        with patch.object(
+            module, "_run_cleanup_cycle", side_effect=cleanup
+        ) as cleaner:
+
+            result = self.run_cycle(
+                policy=StorageCyclePolicy(max_duration_seconds=10),
+                monotonic=lambda: elapsed[0],
+            )
+
+        self.assertEqual(
+            cleaner.call_args.kwargs["max_duration_seconds"], 3
+        )
+        self.assertEqual(result.state, StorageCycleState.FINISHED)
+        self.preparer.assert_not_called()
+
+    def test_volume_change_after_cleanup_stops_preparation(self):
+
+        self.queue.return_value = self.cleanup_queue()
+
+        self.volume.side_effect = (
+            self.volume_report,
+            self.volume_report,
+            replace(self.volume_report, mount=object()),
+        )
+
+        with patch.object(
+            module, "_run_cleanup_cycle",
+            return_value=self.make_cleanup_report(),
+        ):
+
+            result = self.run_cycle()
+
+        self.assertEqual(
+            result.state, StorageCycleState.UNAVAILABLE
+        )
+        self.preparer.assert_not_called()
+
+    def test_cleanup_clock_uncertainty_stops_preparation(self):
+
+        self.queue.side_effect = (
+            self.cleanup_queue(),
+            self.cleanup_queue(),
+            self.make_queue(uncertain=1),
+        )
+
+        with patch.object(
+            module, "_run_cleanup_cycle",
+            return_value=self.make_cleanup_report(),
+        ):
+
+            result = self.run_cycle()
+
+        self.assertEqual(result.state, StorageCycleState.WAIT)
+        self.preparer.assert_not_called()
+
+    def test_no_cleanup_work_skips_scheduler(self):
+
+        with patch.object(
+            module, "_run_cleanup_cycle"
+        ) as cleaner:
+
+            result = self.run_cycle()
+
+        cleaner.assert_not_called()
+        self.assertEqual(result.cleanup_attempted_count, 0)
+        self.assertEqual(result.state, StorageCycleState.IDLE)
+
+    def test_invalid_cleanup_policy_rejected(self):
+
+        for field, values in (
+            ("max_cleanup_operations", (0, 101, True)),
+            ("max_cleanup_seconds", (0, 3601, True)),
+        ):
+
+            for value in values:
+
+                with self.subTest(field=field, value=value):
+                    with self.assertRaises(ValueError):
+                        StorageCyclePolicy(**{field: value})
+
+
 if __name__ == "__main__":
     unittest.main()

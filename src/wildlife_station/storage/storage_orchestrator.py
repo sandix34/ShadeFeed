@@ -20,6 +20,12 @@ from .archive_batch_preparation import (
     prepare_archive_batch,
 )
 
+from .archive_cleanup_scheduler import (
+    CleanupCycleReport,
+    CleanupCycleState,
+    _run_cleanup_cycle,
+)
+
 from .archive_discovery import ArchiveDiscoveryCursor
 
 from .archive_discovery_store import (
@@ -84,6 +90,8 @@ class StorageCyclePolicy:
     max_execution_seconds: int = 15
     max_preparation_seconds: int = 15
     max_duration_seconds: int = 30
+    max_cleanup_operations: int = 5
+    max_cleanup_seconds: int = 10
 
     def __post_init__(self):
 
@@ -94,6 +102,8 @@ class StorageCyclePolicy:
             (self.max_execution_seconds, 3600),
             (self.max_preparation_seconds, 3600),
             (self.max_duration_seconds, 3600),
+            (self.max_cleanup_operations, 100),
+            (self.max_cleanup_seconds, 3600),
         )
 
         for value, maximum in limits:
@@ -121,6 +131,17 @@ class StorageCycleReport:
     duration_seconds: float
     restored_cursor: ArchiveDiscoveryCursor | None = None
     cursor_write: DiscoveryCursorWriteStatus | None = None
+    cleanup: CleanupCycleReport | None = None
+    queue_after_cleanup: ArchiveQueueReport | None = None
+
+    @property
+    def cleanup_attempted_count(self):
+
+        return (
+            self.cleanup.attempted_count
+            if self.cleanup is not None
+            else 0
+        )
 
     @property
     def executed_count(self):
@@ -160,7 +181,7 @@ def run_storage_cycle(
     clock=utc_now,
     monotonic=time.monotonic,
 ):
-    """Execute existing work before preparing new reservations."""
+    """Execute archives and cleanup before preparing new reservations."""
 
     _check_catalog(connection)
 
@@ -229,9 +250,11 @@ def run_storage_cycle(
 
     volume = None
     execution = None
+    cleanup = None
     preparation = None
     queue_before = None
     queue_after_execution = None
+    queue_after_cleanup = None
     queue_after = None
     new_limit = None
     last_now = None
@@ -290,6 +313,8 @@ def run_storage_cycle(
             duration_seconds=monotonic() - started,
             restored_cursor=restored_cursor,
             cursor_write=cursor_write,
+            cleanup=cleanup,
+            queue_after_cleanup=queue_after_cleanup,
         )
 
     def read_queue():
@@ -313,6 +338,32 @@ def run_storage_cycle(
             and report.capacity is not None
             and not report.capacity.read_only
         )
+
+    def recheck_destination(initial_volume, volumes):
+
+        nonlocal volume
+
+        volume = inspect_volume(spec)
+
+        if (
+            not usable(volume)
+            or volume.mount != initial_volume.mount
+            or volume.identity != initial_volume.identity
+        ):
+            return (
+                StorageCycleState.UNAVAILABLE,
+                "Destination volume became unavailable or changed",
+            )
+
+        if _read_volume_pair(
+            connection, source_volume_id, destination_volume_id
+        ) != volumes:
+            return (
+                StorageCycleState.REVIEW,
+                "Catalog volume identity changed",
+            )
+
+        return None
 
     options = {
         "incoming_root": root,
@@ -440,36 +491,69 @@ def run_storage_cycle(
                     "Storage cycle time budget reached",
                 )
 
-            volume = inspect_volume(spec)
+            failure = recheck_destination(initial_volume, volumes)
+            if failure is not None:
+                return result(*failure)
 
-            if (
-                not usable(volume)
-                or volume.mount != initial_volume.mount
-                or volume.identity != initial_volume.identity
-            ):
+            queue_after_cleanup = queue_after_execution
 
-                return result(
-                    StorageCycleState.UNAVAILABLE,
-                    "Destination volume became unavailable or changed",
+            if queue_after_execution.cleanup_pending_count:
+
+                budget = remaining_budget(
+                    policy.max_cleanup_seconds
                 )
 
-            if _read_volume_pair(
-                connection,
-                source_volume_id,
-                destination_volume_id,
-            ) != volumes:
+                if budget == 0:
+                    return result(
+                        StorageCycleState.FINISHED,
+                        "Storage cycle time budget reached",
+                    )
 
-                return result(
-                    StorageCycleState.REVIEW,
-                    "Catalog volume identity changed",
+                verify_catalog()
+                queue_after_cleanup = None
+                queue_after = None
+
+                cleanup = _run_cleanup_cycle(
+                    connection,
+                    spec,
+                    destination_volume_id=destination_volume_id,
+                    max_operations=policy.max_cleanup_operations,
+                    max_duration_seconds=budget,
+                    clock=current_time,
+                    monotonic=monotonic,
+                    catalog_context=nullcontext(verify_catalog),
                 )
+
+                if cleanup.state in (
+                    CleanupCycleState.STOPPED,
+                    CleanupCycleState.BUSY,
+                    CleanupCycleState.UNAVAILABLE,
+                ):
+                    return result(
+                        StorageCycleState(cleanup.state.value),
+                        cleanup.reason,
+                    )
+
+                verify_catalog()
+                queue_after_cleanup = read_queue()
+                queue_after = queue_after_cleanup
+
+                if queue_after_cleanup.clock_uncertain_count:
+                    return result(
+                        StorageCycleState.WAIT,
+                        "Archive retry clock is uncertain",
+                    )
+
+                failure = recheck_destination(initial_volume, volumes)
+                if failure is not None:
+                    return result(*failure)
 
             new_limit = min(
                 policy.max_preparation_operations,
                 max(
                     0,
                     policy.max_pending_operations
-                    - queue_after_execution.pending_count,
+                    - queue_after_cleanup.pending_count,
                 ),
             )
 
@@ -512,13 +596,13 @@ def run_storage_cycle(
 
             maximum_pending = max(
                 policy.max_pending_operations,
-                queue_after_execution.pending_count,
+                queue_after_cleanup.pending_count,
             )
 
             if (
                 queue_after.pending_count > maximum_pending
                 or queue_after.pending_count
-                > queue_after_execution.pending_count + new_limit
+                > queue_after_cleanup.pending_count + new_limit
             ):
 
                 return result(
@@ -588,6 +672,10 @@ def run_storage_cycle(
                 and (
                     execution is None
                     or execution.attempted_count == 0
+                )
+                and (
+                    cleanup is None
+                    or cleanup.attempted_count == 0
                 )
             ):
 

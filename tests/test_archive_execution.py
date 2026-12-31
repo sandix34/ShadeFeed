@@ -508,6 +508,108 @@ class ArchiveExecutionTests(unittest.TestCase):
         self.assertEqual(self.location_count(), locations)
         self.assert_original()
 
+    def test_storage_cycle_archive_and_cleanup(self):
+
+        from wildlife_station.storage import storage_orchestrator as orchestrator
+        from wildlife_station.storage.archive_batch_preparation import (
+            ArchiveBatchReport,
+            ArchiveBatchState,
+        )
+        from wildlife_station.storage.archive_discovery import (
+            ArchiveDiscoveryReport,
+            DiscoveryState,
+        )
+
+        batch = ArchiveBatchReport(
+            state=ArchiveBatchState.IDLE,
+            reason="No additional recordings",
+            discovery=ArchiveDiscoveryReport(
+                state=DiscoveryState.READY,
+                reason="Synthetic discovery",
+            ),
+            attempts=(),
+            duration_seconds=0.1,
+        )
+
+        policy = orchestrator.StorageCyclePolicy(
+            max_execution_operations=1,
+            max_cleanup_operations=1,
+            max_preparation_operations=1,
+        )
+
+        reports = []
+
+        with patch.object(
+            orchestrator, "inspect_volume",
+            return_value=self.report,
+        ), patch.object(
+            orchestrator, "prepare_archive_batch",
+            return_value=batch,
+        ):
+
+            for _ in range(8):
+
+                with closing(connect_catalog(self.database)) as db:
+
+                    result = orchestrator.run_storage_cycle(
+                        db,
+                        self.binding,
+                        self.spec,
+                        source_volume_id="incoming",
+                        destination_volume_id="archive",
+                        camera_id="umbra",
+                        incoming_root=self.incoming,
+                        policy=policy,
+                        persist_cursor=False,
+                        clock=lambda: 1000,
+                    )
+
+                reports.append(result)
+
+                self.assertIn(
+                    result.state,
+                    (
+                        orchestrator.StorageCycleState.FINISHED,
+                        orchestrator.StorageCycleState.IDLE,
+                    ),
+                    result.reason,
+                )
+
+                if result.state == orchestrator.StorageCycleState.IDLE:
+                    break
+
+        self.assertEqual(
+            result.state,
+            orchestrator.StorageCycleState.IDLE,
+        )
+
+        self.assertTrue(any(r.executed_count for r in reports))
+        self.assertTrue(any(r.cleanup_attempted_count for r in reports))
+
+        self.assertTrue(any(
+            r.cleanup is not None
+            and r.cleanup.restored_cursor is not None
+            for r in reports
+        ))
+
+        self.assertEqual(result.queue_after.complete_count, 1)
+        self.assertEqual(result.queue_after.cleanup_pending_count, 0)
+        self.assertFalse(self.temporary_file.exists())
+        self.assertEqual(self.final_file.read_bytes(), self.data)
+        self.assertEqual(self.event_count(), 3)
+        self.assertEqual(self.location_count(), 2)
+        self.assert_original()
+
+        self.assertEqual(
+            self.db.execute("PRAGMA integrity_check").fetchone()[0],
+            "ok",
+        )
+
+        self.assertEqual(
+            self.db.execute("PRAGMA foreign_key_check").fetchall(),
+            [],
+        )
+
     def test_restart_between_steps(self):
 
         self.execute()
