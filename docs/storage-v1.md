@@ -1859,3 +1859,21 @@ and migrated after completing a real-recording cleanup.
 
 Full regression: 1759 tests passed.
 Cursor persistence functions remain pending.
+
+### Transactional cleanup cursor persistence
+
+Validated on 2026-12-31.
+
+- Destination-specific cursor persistence.
+- Historical publication event verification.
+- Transactional compare-and-set updates.
+- Stale observation and clock rollback rejection.
+- Idempotent retries and circular continuation.
+- Four independent processes restored persistent progress.
+- Eight unique selections; zero duplicates.
+- Archive history and recording locations unchanged.
+- SQLite integrity OK; foreign key violations: 0.
+- Benchmark duration: 0.628 seconds.
+- Full regression: 1781 tests passed.
+
+Cleanup cycle integration remains pending.

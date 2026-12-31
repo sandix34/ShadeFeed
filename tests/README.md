@@ -557,3 +557,9 @@ Four-cycle real-recording integration benchmark:
 14 additional queue tests.
 Full regression: 1747 tests passed.
 5000-operation benchmark: 0.119 seconds median selection.
+
+### Cleanup cursor persistence
+
+test_archive_cleanup_cursor_store.py: 22 tests.
+Full regression: 1781 tests passed.
+Four-process persistence benchmark: 0.628 seconds.
