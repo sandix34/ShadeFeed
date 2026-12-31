@@ -20,7 +20,9 @@ StateDirectoryMode=0700
 
 EnvironmentFile=/etc/shadefeed/storage.env
 
-ExecStart=/home/sandrine/autonomous-wildlife-camera/.venv/bin/python -m src.wildlife_station.storage.storage_service_cli --catalog /var/lib/shadefeed-storage/catalog.db --source-binding /var/lib/shadefeed-storage/source.json --archive-mount /mnt/shadefeed-archive --archive-uuid ${SHADEFEED_ARCHIVE_UUID} --interval 10
+Environment=PYTHONPATH=/home/sandrine/autonomous-wildlife-camera/src
+
+ExecStart=/home/sandrine/autonomous-wildlife-camera/.venv/bin/python -m wildlife_station.storage.storage_service_cli --catalog /var/lib/shadefeed-storage/catalog.db --source-binding /var/lib/shadefeed-storage/source.json --archive-mount /mnt/shadefeed-archive --archive-uuid ${SHADEFEED_ARCHIVE_UUID} --interval 10
 
 Restart=on-failure
 RestartSec=10s
