@@ -99,7 +99,8 @@ markmap:
 - Physical USB3 SSD acceptance bench passed
 - Persistent operational catalog and ingestion binding initialized
 - Initial operational archive and cleanup pairs verified
-- Systemd deployment, boot and retention validation pending
+- Operational systemd deployment, graceful stop, restart and automatic boot with the mounted physical SSD validated
+- Full backlog convergence, source retention, physical power-loss and endurance validation pending
 - [Storage V1 evidence](docs/storage-v1.md)
 
 ### Not yet validated
