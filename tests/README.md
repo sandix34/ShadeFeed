@@ -608,3 +608,20 @@ Validated on 2026-12-31.
   SHA-256 verified.
 
 Systemd deployment and endurance validation remain pending.
+
+### Operational Storage V1 systemd acceptance
+
+Validated on 2026-12-31.
+
+- Full merged regression: 1838 tests reported passed on Noctua.
+- Unit verification, real service startup and bounded cycles passed.
+- Graceful SIGTERM stop after seven cycles: exit status 0;
+  operational catalog integrity OK, zero review items, 169 original
+  recordings preserved.
+- Restart resumed archive and cleanup work.
+- Automatic boot with physical SSD mounted and all four services active;
+  storage NRestarts=0 and repeated FINISHED cycles observed.
+
+Full backlog convergence and post-boot catalog integrity were not
+measured at this checkpoint. Controlled interruption, source retention,
+physical power-loss and long-duration endurance tests remain pending.
