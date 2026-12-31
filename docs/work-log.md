@@ -424,4 +424,22 @@ the verified destination UUID and validate service deployment.
 **Next:** Merge the validated Storage V1 implementation to
 the stable branch and deploy the permanent systemd service.
 
-**Cumulative documented work time: 24 h 40 min 16 s.**
+## 2026-12-31 — Operational systemd deployment and reboot
+
+- Documented extension: 18:07:58–18:30:08 CET.
+- Elapsed interval: 22 min 10 s, including test waits.
+- Storage V1 merged into main; merged regression: 1838 tests passed.
+- Corrected the production systemd Python module launch (9fac650).
+- Installed and started the persistent service with the physical SSD.
+- Graceful stop after seven cycles: successful exit, catalog integrity OK.
+- At stop: 20 completed archives, 15 durable cleanups, zero review items;
+  all 169 original videos still present.
+- Restart resumed pending work; automatic boot and all four services
+  verified after reboot, with storage NRestarts=0 and FINISHED cycles.
+- Final terminal checkpoint 18:30:08 CET; backlog convergence not measured.
+
+**Next:** Check the remaining backlog and catalog integrity after restart,
+then validate source retention, physical interruption and endurance before
+field deployment.
+
+**Cumulative documented work time: 25 h 02 min 26 s.**
