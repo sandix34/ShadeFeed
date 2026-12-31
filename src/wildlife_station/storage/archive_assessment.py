@@ -126,7 +126,8 @@ def assess_archive_operation(connection, handle, operation_id):
         record.plan,
     )
 
-    decision = assess_archive_reconciliation(
+    decision = assess_catalog_reconciliation(
+        connection,
         record,
         evidence,
     )
@@ -151,6 +152,13 @@ def assess_archive_operation(connection, handle, operation_id):
             "Catalog destination identity changed"
         )
 
+    if assess_catalog_reconciliation(
+        connection, current_record, evidence
+    ) != decision:
+        raise ArchiveAssessmentError(
+            "Cleanup state changed during assessment"
+        )
+
     final_report = _verify_volume_binding(
         handle,
         expected_uuid,
@@ -171,4 +179,80 @@ def assess_archive_operation(connection, handle, operation_id):
         filesystem_uuid=expected_uuid,
         mount_id=final_report.mount.mount_id,
         device=final_report.mount.device,
+    )
+
+def assess_catalog_reconciliation(connection, record, evidence):
+    """Reconcile publication evidence with persistent cleanup state."""
+
+    from dataclasses import replace
+
+    from .archive_cleanup_store import (
+        ArchiveCleanupStoreError,
+        _read_authorization,
+        _read_location,
+    )
+
+    from .archive_cleanup_policy import (
+        ArchiveCleanupAction,
+        assess_archive_cleanup,
+    )
+
+    from .archive_reconciliation import ReconciliationAction
+
+    baseline = assess_archive_reconciliation(record, evidence)
+
+    if baseline.action == ReconciliationAction.HOLD_REVIEW:
+        return baseline
+
+    try:
+
+        authorization = _read_authorization(connection, record)
+
+        if authorization is None:
+            return baseline
+
+        location = _read_location(connection, record)
+
+        cleanup = assess_archive_cleanup(
+            record, evidence, location, authorization
+        )
+
+    except ArchiveCleanupStoreError as error:
+
+        return replace(
+            baseline,
+            action=ReconciliationAction.REVIEW,
+            reason=str(error),
+        )
+
+    if cleanup.action == ArchiveCleanupAction.CONFIRM_COMPLETE:
+
+        return replace(
+            baseline,
+            action=ReconciliationAction.CONFIRM_CLEANED,
+            reason="Durable archive cleanup verified",
+        )
+
+    if cleanup.action in (
+        ArchiveCleanupAction.VERIFY_REMOVED,
+        ArchiveCleanupAction.WAIT,
+    ):
+
+        return replace(
+            baseline,
+            action=ReconciliationAction.WAIT,
+            reason=cleanup.reason,
+        )
+
+    if (
+        cleanup.action == ArchiveCleanupAction.REMOVE_TEMPORARY
+        and baseline.action == ReconciliationAction.CONFIRM_PUBLISHED
+    ):
+
+        return baseline
+
+    return replace(
+        baseline,
+        action=ReconciliationAction.REVIEW,
+        reason=cleanup.reason,
     )

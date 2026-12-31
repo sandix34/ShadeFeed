@@ -125,7 +125,7 @@ class ArchiveExecutionTests(unittest.TestCase):
         self.incoming.mkdir()
 
         self.destination = self.root / "archive"
-        self.destination.mkdir()
+        self.destination.mkdir(mode=0o700)
 
         self.path = self.incoming / "video.mp4"
 
@@ -458,6 +458,55 @@ class ArchiveExecutionTests(unittest.TestCase):
         self.assertEqual(second.location.status, "UNCHANGED")
         self.assertEqual(self.event_count(), 3)
         self.assertEqual(self.location_count(), 2)
+
+    def test_complete_execution_after_durable_cleanup(self):
+
+        from wildlife_station.storage.archive_cleanup_execution import (
+            execute_archive_cleanup_step,
+        )
+        from wildlife_station.storage.archive_reconciliation import (
+            ReconciliationAction,
+        )
+
+        self.execute()
+        self.execute()
+        first = self.execute()
+
+        self.assertTrue(first.complete)
+
+        events = self.event_count()
+        locations = self.location_count()
+
+        for _ in range(4):
+            with open_verified_volume(self.spec) as handle:
+                cleanup = execute_archive_cleanup_step(
+                    self.db,
+                    handle,
+                    self.operation_id,
+                )
+
+            if cleanup.complete:
+                break
+
+        self.assertTrue(cleanup.complete, cleanup.reason)
+
+        for _ in range(2):
+            retry = self.execute()
+
+            self.assertTrue(retry.complete, retry.reason)
+            self.assertEqual(
+                retry.action,
+                ReconciliationAction.CONFIRM_CLEANED,
+            )
+            self.assertEqual(retry.location.status, "UNCHANGED")
+            self.assertEqual(
+                retry.location.location_id,
+                first.location.location_id,
+            )
+
+        self.assertEqual(self.event_count(), events)
+        self.assertEqual(self.location_count(), locations)
+        self.assert_original()
 
     def test_restart_between_steps(self):
 

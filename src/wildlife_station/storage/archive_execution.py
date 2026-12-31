@@ -333,6 +333,22 @@ def execute_archive_step(
                     assessment.decision.reason,
                 )
 
+            if action == ReconciliationAction.CONFIRM_CLEANED:
+
+                location = register_archive_location(
+                    connection, handle, operation_id
+                )
+
+                if location.status != "UNCHANGED":
+                    raise ArchiveExecutionError(
+                        "Cleaned archive location must already exist"
+                    )
+
+                return result(
+                    ArchiveExecutionState.COMPLETE,
+                    "Durably cleaned archive confirmed",
+                )
+
             volumes = _read_volume_pair(
                 connection,
                 plan.source_volume_id,

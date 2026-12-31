@@ -10,6 +10,7 @@ from .archive_journal import (
 
 from .archive_assessment import (
     assess_archive_operation,
+    assess_catalog_reconciliation,
     _read_destination_uuid,
     _verify_volume_binding,
 )
@@ -18,7 +19,6 @@ from .archive_evidence import inspect_archive_evidence
 
 from .archive_reconciliation import (
     ReconciliationAction,
-    assess_archive_reconciliation,
 )
 
 
@@ -65,8 +65,10 @@ def register_archive_location(
     )
 
     if (
-        assessment.decision.action
-        != ReconciliationAction.CONFIRM_PUBLISHED
+        assessment.decision.action not in (
+            ReconciliationAction.CONFIRM_PUBLISHED,
+            ReconciliationAction.CONFIRM_CLEANED,
+        )
     ):
         raise ArchiveLocationConflict(
             "Archive publication is not confirmed"
@@ -114,14 +116,14 @@ def register_archive_location(
                 "Archive evidence changed before registration"
             )
 
-        decision = assess_archive_reconciliation(
+        decision = assess_catalog_reconciliation(
+            connection,
             current,
             evidence,
         )
 
         if (
-            decision.action
-            != ReconciliationAction.CONFIRM_PUBLISHED
+            decision.action != assessment.decision.action
         ):
             raise ArchiveLocationConflict(
                 "Archive publication no longer confirmed"
@@ -247,6 +249,11 @@ def register_archive_location(
             return result(
                 existing[0],
                 "UNCHANGED",
+            )
+
+        if decision.action == ReconciliationAction.CONFIRM_CLEANED:
+            raise ArchiveLocationConflict(
+                "Cleaned archive requires an existing location"
             )
 
         if source[0] is not None:
