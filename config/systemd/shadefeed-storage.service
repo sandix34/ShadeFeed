@@ -1,0 +1,44 @@
+[Unit]
+Description=ShadeFeed Storage V1 service
+Wants=shadefeed-ingestion.service
+After=shadefeed-ingestion.service
+
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+
+User=sandrine
+Group=sandrine
+SupplementaryGroups=adm umbra_ftp
+
+WorkingDirectory=/home/sandrine/autonomous-wildlife-camera
+
+StateDirectory=shadefeed-storage
+StateDirectoryMode=0700
+
+EnvironmentFile=/etc/shadefeed/storage.env
+
+ExecStart=/home/sandrine/autonomous-wildlife-camera/.venv/bin/python -m src.wildlife_station.storage.storage_service_cli --catalog /var/lib/shadefeed-storage/catalog.db --source-binding /var/lib/shadefeed-storage/source.json --archive-mount /mnt/shadefeed-archive --archive-uuid ${SHADEFEED_ARCHIVE_UUID} --interval 10
+
+Restart=on-failure
+RestartSec=10s
+RestartPreventExitStatus=2
+
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=240s
+
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ReadWritePaths=-/mnt/shadefeed-archive
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
