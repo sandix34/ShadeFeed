@@ -22,7 +22,7 @@ markmap:
 - Improve
 - Deploy only after validation
 
-## 2. Current status — 28 December 2026 (feature/storage-v1)
+## 2. Current status — 31 December 2026 (feature/storage-v1)
 
 ### Completed
 - Raspberry Pi 5 purchased and initialized
@@ -88,8 +88,13 @@ markmap:
 - Integrated archive source verification gate
 - Durable archive operation preparation
 - Recoverable incremental archive execution
-- 1245 automated tests passed on Noctua
-- SSD and operational storage integration pending
+- Catalog schema version 8
+- Persistent discovery and cleanup continuation cursors
+- Recoverable archive cleanup and idempotent retry
+- Integrated bounded storage orchestration
+- 1812 automated tests reported passed on Noctua
+- Integrated 4K archive and cleanup benchmark passed
+- Operational storage service and physical SSD acceptance pending
 - [Storage V1 evidence](docs/storage-v1.md)
 
 ### Not yet validated

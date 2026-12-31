@@ -1898,3 +1898,35 @@ Two real recordings: 50.86 MB and 100.22 MB.
 
 Storage orchestrator integration remains pending.
 Physical SSD acceptance remains pending.
+
+### Cleanup-aware archive retry and coordinated storage orchestration
+
+Validated on 2026-12-31.
+
+- Durable cleanup confirmation during archive execution retries.
+- Existing archive location preserved with UNCHANGED status.
+- Archive execution, cleanup and preparation coordinated under
+  the same exclusive catalog lock.
+- Default cleanup planning limits: five operations and ten
+  seconds within a shared 30-second soft cycle budget.
+- Destination identity revalidated before and after cleanup.
+- Storage cycle stopped on unsafe cleanup outcomes.
+- Persistent cleanup progress restored after catalog reopening.
+- Full regression: 1812 tests reported passed on Noctua.
+
+Integrated benchmark using two real 4K HEVC recording copies:
+
+- Both archive and cleanup scenarios passed.
+- Second sample size: 100.22 MB.
+- Individual test durations: 0.588 and 2.440 seconds.
+- Total benchmark duration: 4.860 seconds.
+- Original SHA-256 hashes and physical snapshots unchanged.
+- Published archive content preserved.
+- SQLite integrity OK; foreign key violations: 0.
+- Temporary destination and isolated catalog used.
+- Destination identity and discovery remained simulated.
+
+Implementation commits: 31afd5d and 860fc97.
+
+Permanent service configuration, physical SSD acceptance,
+source retention and hardware endurance remain pending.

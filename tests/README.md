@@ -569,3 +569,18 @@ Four-process persistence benchmark: 0.628 seconds.
 test_archive_cleanup_scheduler.py: 21 tests.
 Full regression: 1802 tests passed.
 Real-recording integration benchmark: 6.968 seconds.
+
+### Integrated archive cleanup orchestration
+
+Validated on 2026-12-31.
+
+- Archive execution suite: 27 tests.
+- Storage orchestrator suite: 56 tests.
+- Full regression: 1812 tests reported passed on Noctua.
+- Integration covers shared locking, phase order, time
+  budgets, volume identity, failure propagation, catalog
+  reopening, cleanup cursor restoration and idempotence.
+- Two real 4K HEVC recording copies passed the integrated
+  archive and cleanup benchmark.
+
+Physical SSD and operational service validation remain pending.

@@ -369,4 +369,24 @@ hardware interruption testing.
 integration, operational service configuration and physical
 SSD acceptance.
 
-**Cumulative documented work time: 22 h 10 min 45 s.**
+## 2026-12-31 — Integrated storage cleanup
+
+- Documented interval: 12:46:07–13:44:36 CET.
+- Elapsed interval: 58 min 29 s, bounded by the first
+  recorded commit and the final technical checkpoint.
+  Earlier work and subsequent documentation are excluded.
+- Implemented persistent cleanup cursor access and bounded
+  autonomous cleanup scheduling.
+- Implemented cleanup-aware archive retry confirmation.
+- Integrated archive execution, cleanup and preparation.
+- Full regression: 1812 tests reported passed on Noctua.
+- Integrated benchmark: two real 4K HEVC recording copies.
+- Total benchmark duration: 4.860 seconds.
+- Original recordings and SHA-256 identities preserved.
+- SQLite integrity OK; no foreign key violations.
+- Implementation commits pushed through 860fc97.
+
+**Next:** Permanent storage service configuration, physical
+SSD acceptance, operational retention and endurance testing.
+
+**Cumulative documented work time: 23 h 09 min 14 s.**
