@@ -563,3 +563,9 @@ Full regression: 1747 tests passed.
 test_archive_cleanup_cursor_store.py: 22 tests.
 Full regression: 1781 tests passed.
 Four-process persistence benchmark: 0.628 seconds.
+
+### Bounded cleanup scheduler
+
+test_archive_cleanup_scheduler.py: 21 tests.
+Full regression: 1802 tests passed.
+Real-recording integration benchmark: 6.968 seconds.

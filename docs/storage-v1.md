@@ -1877,3 +1877,24 @@ Validated on 2026-12-31.
 - Full regression: 1781 tests passed.
 
 Cleanup cycle integration remains pending.
+
+### Bounded autonomous cleanup scheduling
+
+Validated on 2026-12-31.
+
+Two real recordings: 50.86 MB and 100.22 MB.
+
+- Six bounded cleanup transitions completed successfully.
+- Persistent cursor restored between cycles.
+- Seventh cycle returned IDLE.
+- Completed cleanups: 2.
+- Pending cleanup: 0.
+- Independent SHA-256 verification: OK.
+- Original recordings and historical evidence unchanged.
+- SQLite integrity OK; foreign key violations: 0.
+- Actual volume protection unchanged.
+- Total benchmark duration: 6.968 seconds.
+- Full regression: 1802 tests passed.
+
+Storage orchestrator integration remains pending.
+Physical SSD acceptance remains pending.
