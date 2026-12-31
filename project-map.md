@@ -96,7 +96,10 @@ markmap:
 - Integrated 4K archive and cleanup benchmark passed
 - Protected persistent storage service prepared and tested
 - Missing-volume protection and graceful shutdown validated
-- Systemd deployment and physical SSD acceptance pending
+- Physical USB3 SSD acceptance bench passed
+- Persistent operational catalog and ingestion binding initialized
+- Initial operational archive and cleanup pairs verified
+- Systemd deployment, boot and retention validation pending
 - [Storage V1 evidence](docs/storage-v1.md)
 
 ### Not yet validated

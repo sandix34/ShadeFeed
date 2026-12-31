@@ -406,4 +406,22 @@ SSD acceptance, operational retention and endurance testing.
 operational catalog and persistent source binding, configure
 the verified destination UUID and validate service deployment.
 
-**Cumulative documented work time: 23 h 29 min 49 s.**
+## 2026-12-31 — Physical SSD and operational storage
+
+- Recorded terminal interval: 16:57:31–18:07:58 CET.
+- Elapsed interval: 1 h 10 min 27 s, including test waits.
+- PNY SSD identified, SMART-verified, partitioned and formatted.
+- Secure persistent UUID-based mount configured.
+- Physical volume guard and missing-volume protection validated.
+- Direct fio benchmark: 330 MB/s write and 374 MB/s read.
+- No I/O errors or Raspberry Pi throttling flags.
+- First physical archive/cleanup benchmark: 2.699 seconds.
+- Operational catalog and persistent source binding initialized.
+- Five completed operational archive/original pairs verified.
+- No original recordings deleted.
+- Storage service mount ordering updated through 9bf9a1b.
+
+**Next:** Merge the validated Storage V1 implementation to
+the stable branch and deploy the permanent systemd service.
+
+**Cumulative documented work time: 24 h 40 min 16 s.**

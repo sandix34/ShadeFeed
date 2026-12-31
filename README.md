@@ -4,7 +4,7 @@
 
 An experimental, autonomous wildlife observation station built to support long-term, low-disturbance field monitoring.
 
-**Storage V1 development (31 December 2026):** Catalog schema version 8, verified archival, persistent discovery and cleanup cursors, bounded scheduling and integrated recoverable storage orchestration are bench-validated. Full regression: 1838 tests reported passed on Noctua. Integrated archive and cleanup benchmark passed on two real 4K HEVC recording copies. Protected persistent storage service prepared and bench-validated. Operational service deployment, physical SSD acceptance, source retention, power-loss and endurance testing remain pending. [Storage V1 evidence](docs/storage-v1.md).
+**Storage V1 development (31 December 2026):** Catalog schema version 8, verified archival, persistent discovery and cleanup cursors, bounded scheduling and integrated recoverable storage orchestration are bench-validated. Full regression: 1838 tests reported passed on Noctua. Integrated archive and cleanup benchmark passed on two real 4K HEVC recording copies. Protected persistent storage service prepared and bench-validated. Physical PNY SSD mounted and bench-validated; initial operational archives and durable cleanup independently verified. Systemd deployment, boot validation, source retention, power-loss and endurance testing remain pending. [Storage V1 evidence](docs/storage-v1.md).
 
 **Project status (23 December 2026, ingestion V1 bench milestone):** Continuous FTPS ingestion and bounded media qualification are implemented, bench-tested and running under systemd on Noctua. Live new-file qualification, concurrent log processing during deep decoding, controlled restart, idle SIGKILL recovery and automatic boot observed. 169 videos qualified (166 metadata-only, 3 deep decodes including 2 explicitly recovered UNKNOWN transfers); 442 automated tests passed on Noctua per operator and in an independent Linux rerun. Active-decode SIGKILL and restart passed on isolated test data. Storage retention, general operator review, physical power-loss/endurance and animal detection remain open; the two historical FTP outcomes remain UNKNOWN. No field deployment. Next development stage: storage and recording retention. [Ingestion V1 implementation and evidence](docs/ingestion-v1.md).
 
@@ -36,7 +36,7 @@ Before implementing custom event recording, assess Umbra's native detection, pre
 | PLANET IPOE-162 PoE injector | **Received; operating setup used for camera tests** | Exact wiring, labeling and electrical compatibility still require a documented inspection |
 | LEICKE NT03242, 24 V / 2 A | **Measured** | 24.46 V DC at the supply output; not a measurement of PoE output or station power consumption |
 | Kali Linux + VS Code + GitHub | **In use** | Development, remote administration and documentation |
-| USB 3 SSD | **Planned; integration not validated** | Local video and log storage |
+| USB 3 SSD | **Physical archive bench validated** | PNY SATA SSD, UASP, ext4, verified archival |
 | Teltonika RUT241 | **Planned; not validated** | Cellular networking and remote access |
 | Battery, solar panel and charge controller | **Not finalized** | Design depends on measured energy requirements |
 

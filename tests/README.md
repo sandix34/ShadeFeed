@@ -594,3 +594,17 @@ Validated on 2026-12-31.
 - Full regression: 1838 tests reported passed on Noctua.
 - Real-process missing-volume and SIGTERM benchmark passed.
 - Systemd deployment and physical SSD testing remain pending.
+
+### Physical SSD acceptance
+
+Validated on 2026-12-31.
+
+- Real UUID and mount identity checks passed.
+- Real missing-volume and wrong-device protection passed.
+- SMART short self-test passed.
+- Direct sequential fio benchmark passed without I/O errors.
+- First physical archive and cleanup benchmark passed.
+- Five operational archive/original pairs independently
+  SHA-256 verified.
+
+Systemd deployment and endurance validation remain pending.

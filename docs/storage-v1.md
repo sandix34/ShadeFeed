@@ -1959,3 +1959,55 @@ Implementation commit: 6f12fe7.
 The systemd unit is prepared but not installed or enabled.
 Physical SSD acceptance and operational service deployment
 remain pending.
+
+## Physical SSD acceptance and operational archive validation
+
+Validated on 2026-12-31.
+
+Hardware:
+- PNY SATA SSD, 512110190592 bytes, USB-SATA adapter.
+- USB SuperSpeed negotiated at 5000 Mbit/s; UASP active.
+- SMART health PASSED; short self-test completed without error.
+- No reallocated, pending or uncorrectable sectors reported.
+- Kernel discard support exposed through the adapter.
+- GPT partition table, ext4, 1% reserved blocks.
+- Persistent UUID-based mount at /mnt/shadefeed-archive.
+- Available capacity: 497781071872 bytes at initial measurement.
+- Unmounted directory root-owned with mode 0555.
+- Mounted archive directory owned by the operator with mode 0700.
+- Real volume guard READY; wrong UUID and absent volume rejected.
+- fstab verification passed.
+
+Sequential fio benchmark, 2 GiB, direct I/O, 1 MiB blocks,
+queue depth 1:
+- Write: 315 MiB/s (330 MB/s), 6.509 seconds.
+- Read: 357 MiB/s (374 MB/s), 5.738 seconds.
+- I/O errors: 0.
+- SSD temperature: 40 C before and after.
+- Raspberry Pi throttling flags: 0x0 before and after.
+
+The benchmark does not establish sustained write performance,
+power consumption or long-duration thermal stability.
+
+First physical archive benchmark:
+- Original recording size: 44489612 bytes.
+- Verified staging, publication and location registration.
+- Durable cleanup and idempotent retry completed.
+- Original and archived SHA-256 verified.
+- SQLite integrity OK; foreign key violations: 0.
+- Total benchmark duration: 2.699 seconds.
+- Isolated bench artifacts removed after verification.
+
+Operational catalog:
+- Persistent schema V8 initialized.
+- Actual incoming microSD and archive SSD registered.
+- Operational ingestion binding created and verified.
+- Seven manually supervised storage cycles completed.
+- Backlog limit of 20 pending operations observed.
+- Five durable archive/original pairs independently verified.
+- Five further cleanups authorized at the final checkpoint.
+- No source recordings deleted.
+
+Storage service mount ordering adjusted in commit 9bf9a1b.
+Systemd installation, boot validation, physical interruption,
+source retention and endurance remain pending.
