@@ -1930,3 +1930,32 @@ Implementation commits: 31afd5d and 860fc97.
 
 Permanent service configuration, physical SSD acceptance,
 source retention and hardware endurance remain pending.
+
+### Protected persistent storage service
+
+Validated on 2026-12-31.
+
+- Periodic storage supervision and protected CLI.
+- Existing private catalog required; implicit creation rejected.
+- Persistent source binding loaded using the protected reader.
+- Missing or incorrect archive destination prevents archival.
+- Manual review returns exit code 2.
+- Prepared systemd configuration prevents restart on exit code 2.
+- Cooperative SIGINT and SIGTERM shutdown.
+- Full regression: 1838 tests reported passed on Noctua.
+
+Isolated real-process benchmark:
+
+- Three consecutive UNAVAILABLE cycles.
+- Archive writes: 0.
+- Archive directory remained empty.
+- Catalog and binding bytes unchanged.
+- No ingestion database created.
+- SIGTERM requested; clean exit code 0.
+- Total benchmark duration: 2.241 seconds.
+
+Implementation commit: 6f12fe7.
+
+The systemd unit is prepared but not installed or enabled.
+Physical SSD acceptance and operational service deployment
+remain pending.

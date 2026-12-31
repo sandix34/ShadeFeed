@@ -92,9 +92,11 @@ markmap:
 - Persistent discovery and cleanup continuation cursors
 - Recoverable archive cleanup and idempotent retry
 - Integrated bounded storage orchestration
-- 1812 automated tests reported passed on Noctua
+- 1838 automated tests reported passed on Noctua
 - Integrated 4K archive and cleanup benchmark passed
-- Operational storage service and physical SSD acceptance pending
+- Protected persistent storage service prepared and tested
+- Missing-volume protection and graceful shutdown validated
+- Systemd deployment and physical SSD acceptance pending
 - [Storage V1 evidence](docs/storage-v1.md)
 
 ### Not yet validated

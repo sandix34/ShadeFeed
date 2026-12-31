@@ -389,4 +389,21 @@ SSD acceptance.
 **Next:** Permanent storage service configuration, physical
 SSD acceptance, operational retention and endurance testing.
 
-**Cumulative documented work time: 23 h 09 min 14 s.**
+## 2026-12-31 — Persistent storage service preparation
+
+- Documented extension: 13:44:36–14:05:11 CET.
+- Elapsed interval: 20 min 35 s.
+- Implemented protected periodic storage supervision and CLI.
+- Added 26 automated tests.
+- Full regression: 1838 tests reported passed on Noctua.
+- Prepared systemd service and destination configuration template.
+- Real-process missing-volume and graceful SIGTERM benchmark passed.
+- Benchmark duration: 2.241 seconds.
+- No archive writes or catalog changes.
+- Implementation commit synchronized: 6f12fe7.
+
+**Next:** Receive and identify the physical SSD, provision the
+operational catalog and persistent source binding, configure
+the verified destination UUID and validate service deployment.
+
+**Cumulative documented work time: 23 h 29 min 49 s.**

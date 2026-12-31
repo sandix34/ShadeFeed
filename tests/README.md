@@ -584,3 +584,13 @@ Validated on 2026-12-31.
   archive and cleanup benchmark.
 
 Physical SSD and operational service validation remain pending.
+
+### Persistent Storage V1 service tests
+
+Validated on 2026-12-31.
+
+- Storage service supervision: 13 tests.
+- Protected service CLI: 13 tests.
+- Full regression: 1838 tests reported passed on Noctua.
+- Real-process missing-volume and SIGTERM benchmark passed.
+- Systemd deployment and physical SSD testing remain pending.
