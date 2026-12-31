@@ -1,7 +1,7 @@
 [Unit]
 Description=ShadeFeed Storage V1 service
-Wants=shadefeed-ingestion.service
-After=shadefeed-ingestion.service
+Wants=shadefeed-ingestion.service mnt-shadefeed\x2darchive.mount
+After=shadefeed-ingestion.service mnt-shadefeed\x2darchive.mount
 
 StartLimitIntervalSec=120
 StartLimitBurst=5
