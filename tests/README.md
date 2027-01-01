@@ -625,3 +625,22 @@ Validated on 2026-12-31.
 Full backlog convergence and post-boot catalog integrity were not
 measured at this checkpoint. Controlled interruption, source retention,
 physical power-loss and long-duration endurance tests remain pending.
+
+### Full physical archive audit and qualification gate
+
+Validated on 2027-01-01.
+
+- Restart with SSD present; all four services active.
+- Full eligible backlog automatically converged to IDLE.
+- Independent read-only physical audit: 166/166 original/archive pairs
+  matched catalog SHA-256 and size; 169 originals preserved.
+- All 166 durable cleanups complete.
+- Unexpected archive entries: zero (excluding ext4 lost+found).
+- SQLite integrity OK; foreign key violations: zero.
+- Audit duration: 131.75 seconds.
+- Current-snapshot qualification: 166 QUALIFIED, 3 UNCERTAIN.
+  Two UNKNOWN and one FAILED transfer all decoded successfully but
+  remained excluded from automatic archival.
+
+Controlled interruption, source retention, physical power-loss and
+long-duration endurance tests still pending.
