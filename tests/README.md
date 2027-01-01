@@ -666,3 +666,19 @@ Validated on 2027-01-01 on systemd 257.13.
 See [hotplug deployment](../docs/storage-hotplug.md). Abrupt interruption
 during archive I/O, boot regression with the revised configuration,
 source retention, physical power-loss and endurance remain pending.
+
+### Revised mount-bound lifecycle boot regression
+
+Validated on 2027-01-01.
+
+- Boot with SSD present: intended mount, all four services active,
+  storage IDLE.
+- Controlled unmount and stop before physical removal: success.
+- Boot with SSD absent: SSH accessible; FTPS, camera monitor and
+  ingestion active, storage inactive with expected dependency failure.
+- Attach SSD after absent boot without manual mount or start:
+  intended mount and storage active, NRestarts=0, repeated IDLE.
+- Catalog/source-binding SHA-256 unchanged at 14:22:05 CET.
+
+Abrupt active-operation interruption, physical power-loss, source
+retention and endurance remain open.
