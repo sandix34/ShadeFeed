@@ -100,7 +100,8 @@ markmap:
 - Persistent operational catalog and ingestion binding initialized
 - Initial operational archive and cleanup pairs verified
 - Operational systemd deployment, graceful stop, restart and automatic boot with the mounted physical SSD validated
-- Full backlog convergence, source retention, physical power-loss and endurance validation pending
+- Full eligible backlog convergence and read-only physical audit validated: 166/166 archive/original SHA-256 pairs, 169 originals preserved, three uncertain transfers excluded, zero unexpected archive entries
+- Source retention, controlled active-operation interruption, physical power-loss and endurance validation pending
 - [Storage V1 evidence](docs/storage-v1.md)
 
 ### Not yet validated
