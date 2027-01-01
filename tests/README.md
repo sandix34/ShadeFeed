@@ -706,3 +706,26 @@ Validated on 2027-01-01. New suite:
 
 Physical disconnect/power-loss during I/O, source retention,
 partial-copy review handling and endurance remain open.
+
+### Read-only retention simulation
+
+Validated on 2027-01-01. New suites:
+
+- `test_retention_policy.py` — 15 tests.
+- `test_retention_preview_cli.py` — 9 tests.
+- Full regression: 1866 tests reported passed on Noctua.
+
+Policy tests cover capacity boundary, target estimates, age, protection,
+missing qualification/local/remote evidence, deterministic ordering,
+invalid inputs and read-only volume. Catalog preview tests verify
+read-only access, noncreation of missing catalog, complete archive
+snapshot acceptance, planned or changed source/destination rejection,
+unavailable volume rejection and timestamp parsing.
+
+Operational preview: 169 assessed, zero skipped; 166 QUALIFIED,
+3 UNCERTAIN, 166 archive snapshots matched, 87.48% source capacity
+available, no pressure, zero selections and zero deletions.
+All originals and the operational catalog SHA-256 were preserved;
+storage remained active. No actual deletion or remote-copy proof
+implementation exists. The preview does not rehash archive files and
+is not part of production orchestration.
