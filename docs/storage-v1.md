@@ -2122,3 +2122,26 @@ and automatic reattachment at idle, not abrupt disconnection during
 I/O, a post-change reboot with and without the SSD, or physical
 power-loss recovery. No guard was weakened and no production
 Python code was changed.
+
+## Revised lifecycle boot regression
+
+Validated on Noctua on 2027-01-01.
+
+- Reboot with SSD connected: intended ext4 mount present and all four
+  services active; storage PID 1142, repeated IDLE cycles observed
+  at 14:12:49–14:14:19 CET.
+- Stopping the mount stopped storage cleanly (exit 0) before safe
+  physical disconnection.
+- Reboot with SSD absent: Noctua accessible via SSH, FTPS, camera
+  monitor and ingestion active, storage inactive. At 14:16:41 CET,
+  the storage service's dependency failure was recorded as expected.
+- Reconnected the SSD without a manual mount or service start.
+  Correct mount and storage PID 1705 active, NRestarts=0, repeated
+  IDLE cycles observed through 14:20:43 CET.
+- Final checkpoint 14:22:05 CET: SHA-256 of operational catalog and
+  source binding identical to the pre-removal values.
+
+The revised lifecycle now has controlled hotplug, boot-present,
+boot-absent and attachment-after-absent-boot acceptance evidence.
+Abrupt interruption during active operations, source retention,
+physical power-loss and long-duration endurance remain pending.
