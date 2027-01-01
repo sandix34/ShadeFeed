@@ -1,0 +1,2 @@
+# Replace __ARCHIVE_UUID__ with the provisioned archive filesystem UUID.
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", ENV{ID_FS_UUID}=="__ARCHIVE_UUID__", ENV{ID_FS_TYPE}=="ext4", TAG+="systemd", ENV{SYSTEMD_WANTS}+="shadefeed-storage.service"
