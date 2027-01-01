@@ -481,4 +481,19 @@ retention policy, and endurance testing.
 **Next:** Regression boot with SSD present and absent, isolated
 active-operation interruption and recovery, retention and endurance.
 
-**Cumulative documented work time: 25 h 54 min 04 s.**
+## 2027-01-01 — Revised lifecycle boot regression
+
+- Documented extension: 14:06:56–14:22:05 CET.
+- Elapsed interval: 15 min 09 s including reboot and test waits.
+- Boot with SSD present: all four services active; storage IDLE.
+- Safe removal followed by boot without SSD: SSH accessible, three
+  independent services active, storage inactive as intended.
+- SSD attachment after absent boot automatically restored the mount
+  and storage IDLE, NRestarts=0, with no manual mount or service start.
+- Final catalog/source-binding SHA-256 unchanged.
+- No changes to production code or source data.
+
+**Next:** Isolated active-operation interruption and recovery,
+source retention and endurance.
+
+**Cumulative documented work time: 26 h 09 min 13 s.**
