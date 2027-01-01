@@ -514,4 +514,23 @@ source retention and endurance.
 **Next:** Define partial-copy review/safe-retry and source retention
 policies, then physical power-loss and endurance acceptance.
 
-**Cumulative documented work time: 26 h 18 min 59 s.**
+## 2027-01-01 — Read-only retention simulation
+
+- Documented extension: 14:31:51–14:49:57 CET.
+- Elapsed interval: 18 min 06 s, ending at the merge commit timestamp.
+- Implemented conservative pure retention decision policy and protected
+  read-only catalog/qualification preview CLI; no deletion functionality.
+- Fifteen policy and nine preview tests passed; full regression:
+  1866 tests reported passed on Noctua.
+- Operational simulation: 169 originals assessed, 166 qualified and
+  durable archive snapshots matched, three uncertain, no capacity
+  pressure, zero selections. Remote-copy proof not implemented.
+- At 14:48:41 CET, operational catalog SHA-256 unchanged, 169
+  originals retained and storage service active.
+- Merged to main (b7b31f0); simulator not enabled in the service.
+
+**Next:** Partial-copy safe retry/review, isolated physical interruption
+and endurance validation. Effective retention awaits independently
+verified remote-copy evidence and explicit deletion authorization.
+
+**Cumulative documented work time: 26 h 37 min 05 s.**
