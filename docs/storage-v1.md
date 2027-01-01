@@ -2186,3 +2186,61 @@ power loss. Incomplete staging intentionally remains REVIEW rather than
 being blindly removed or recopied; an operator-review/safe-retry
 policy is still needed for unattended operation. Source retention
 and long-duration endurance remain open.
+
+## Read-only source retention simulation
+
+Validated on Noctua on 2027-01-01. Implementation merged to main
+in b7b31f0. The simulator is an independent command-line diagnostic,
+not part of the production storage service. It never writes to the
+catalog, changes protection flags, or deletes files.
+
+- Pure retention policy: below 20% unprivileged source-available
+  capacity triggers planning toward 30%; minimum age is seven days
+  since durable archive completion. Oldest durable completion first,
+  with deterministic tie breaking. These are configurable policy
+  values; the diagnostic currently uses defaults.
+- Fail-closed conditions include unregistered/protected recordings,
+  missing qualification, absent durable archive evidence, no verified
+  independent remote copy, unknown/future archive dates and read-only
+  source volume. Estimating logical file size is not a guarantee of
+  reclaimed filesystem blocks.
+- The diagnostic opens both databases in read-only/query-only mode,
+  assesses current source snapshots and ingestion qualification, and
+  compares the active archive snapshot to catalog cleanup evidence
+  under a verified volume identity. It does not recompute SHA-256.
+- Remote-copy evidence is deliberately always false until the remote
+  retrieval and independent copy confirmation mechanism is implemented.
+  No effective-retention or deletion authorization exists.
+
+Operational invocation from repository root:
+
+```bash
+PYTHONPATH=src python -m wildlife_station.storage.retention_preview_cli \
+  --catalog /var/lib/shadefeed-storage/catalog.db \
+  --ingestion-db /var/lib/shadefeed-ingestion/ingestion.db \
+  --incoming-root /srv/shadefeed/umbra/incoming \
+  --archive-mount /mnt/shadefeed-archive
+```
+
+Observed results:
+
+- Archive volume READY; 169 originals assessed, zero unassessable.
+- 166 QUALIFIED, 3 UNCERTAIN.
+- 166 durable archive snapshots matched; all 166 catalogued recordings
+  protected, three uncatalogued originals treated as protected.
+- Incoming available 87.48%; capacity pressure false.
+- Zero selected, zero estimated release bytes, zero deletions.
+- All 169 blocked by protection, no pressure and missing independent
+  remote copy; 166 additionally below minimum age.
+- Fifteen policy tests and nine catalog-preview tests passed.
+  Full regression: 1866 tests reported passed on Noctua.
+- At 14:48:41 CET, service active, 169 originals retained, and
+  operational catalog SHA-256 unchanged.
+- Merge recorded at 14:49:57 CET.
+
+The preview is advisory only. Future deletion would require a
+separate durable authorization, current cryptographic revalidation,
+explicit protection policy, independently verified remote-copy
+evidence, trustworthy time, and safe transactional source-location
+retirement. Partial-copy handling, physical interruption and endurance
+remain pending.
