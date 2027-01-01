@@ -92,7 +92,7 @@ markmap:
 - Persistent discovery and cleanup continuation cursors
 - Recoverable archive cleanup and idempotent retry
 - Integrated bounded storage orchestration
-- 1838 automated tests reported passed on Noctua
+- 1842 automated tests reported passed on Noctua
 - Integrated 4K archive and cleanup benchmark passed
 - Protected persistent storage service prepared and tested
 - Missing-volume protection and graceful shutdown validated
@@ -103,7 +103,8 @@ markmap:
 - Full eligible backlog convergence and read-only physical audit validated: 166/166 archive/original SHA-256 pairs, 169 originals preserved, three uncertain transfers excluded, zero unexpected archive entries
 - Controlled SSD removal and automatic reconnect validated with mount-bound lifecycle and UUID-specific udev activation ([hotplug deployment](docs/storage-hotplug.md))
 - Revised lifecycle boot regression passed with SSD present and absent; automatic recovery on attachment after absent boot, catalog and source binding unchanged
-- Source retention, abrupt active-operation interruption, physical power-loss and endurance validation pending
+- Four isolated SIGKILL interruption scenarios validated, including on the physical SSD ext4; partial staging safely retains REVIEW, other checkpoints recover
+- Source retention, partial-copy review handling, abrupt physical disconnection/power-loss and endurance validation pending
 - [Storage V1 evidence](docs/storage-v1.md)
 
 ### Not yet validated
