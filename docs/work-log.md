@@ -496,4 +496,22 @@ active-operation interruption and recovery, retention and endurance.
 **Next:** Isolated active-operation interruption and recovery,
 source retention and endurance.
 
-**Cumulative documented work time: 26 h 09 min 13 s.**
+## 2027-01-01 — Active-process interruption acceptance
+
+- Documented extension: 14:22:05–14:31:51 CET.
+- Elapsed interval: 9 min 46 s, ending at the merge commit timestamp.
+- Added four tests with real child-process SIGKILL on isolated
+  archive integration fixtures.
+- Partial staging safely refused with REVIEW; completed staging and
+  publication recovered; interrupted cleanup completed idempotently.
+- Four targeted tests passed; full regression: 1842 tests passed.
+- Repeated all four on isolated fixture directories on real SSD
+  ext4, with simulated volume/source qualification checks.
+- At 14:30:15 CET: operational storage active, catalog SHA-256
+  unchanged, no benchmark directory residual.
+- Merged to main (8694518); no production Python changes.
+
+**Next:** Define partial-copy review/safe-retry and source retention
+policies, then physical power-loss and endurance acceptance.
+
+**Cumulative documented work time: 26 h 18 min 59 s.**
