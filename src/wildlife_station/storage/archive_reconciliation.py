@@ -30,6 +30,7 @@ from .archive_publication import (
 class ReconciliationAction(str, Enum):
 
     START_STAGING = "START_STAGING"
+    VERIFY_PARTIAL_STAGING = "VERIFY_PARTIAL_STAGING"
     VERIFY_STAGED = "VERIFY_STAGED"
     RESUME_PUBLICATION = "RESUME_PUBLICATION"
     VERIFY_PUBLISHED = "VERIFY_PUBLISHED"
@@ -215,6 +216,33 @@ def assess_archive_reconciliation(record, evidence):
         return decision(
             ReconciliationAction.REVIEW,
             "Unsafe archive file detected",
+        )
+
+    if (
+        event.state == ArchiveState.PLANNED
+        and temporary.state == EvidenceState.SIZE_MISMATCH
+        and temporary.sha256 is None
+        and type(temporary.link_count) is int
+        and temporary.link_count == 1
+        and isinstance(temporary.snapshot, FileSnapshot)
+        and all(
+            type(value) is int
+            for value in (
+                temporary.snapshot.device,
+                temporary.snapshot.inode,
+                temporary.snapshot.size,
+                temporary.snapshot.mtime_ns,
+                temporary.snapshot.ctime_ns,
+            )
+        )
+        and temporary.snapshot.device >= 0
+        and temporary.snapshot.inode > 0
+        and 0 <= temporary.snapshot.size < plan.expected_size_bytes
+        and final.state == EvidenceState.MISSING
+    ):
+        return decision(
+            ReconciliationAction.VERIFY_PARTIAL_STAGING,
+            "Incomplete staging requires original-prefix verification",
         )
 
     if states.intersection({

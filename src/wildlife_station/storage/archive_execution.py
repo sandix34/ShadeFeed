@@ -69,6 +69,7 @@ from .verified_copy import (
 )
 
 from .archive_publication import publish_staged_copy
+from .archive_partial_copy import resume_partial_copy
 
 from .qualification_reader import (
     StorageQualificationState,
@@ -489,6 +490,28 @@ def execute_archive_step(
                 return result(
                     ArchiveExecutionState.ADVANCED,
                     "Verified staging recorded",
+                )
+
+            if action == ReconciliationAction.VERIFY_PARTIAL_STAGING:
+
+                staged = resume_partial_copy(
+                    handle,
+                    path,
+                    identity,
+                    record,
+                    assessment.evidence,
+                )
+
+                verify_current()
+
+                record = record_staged(
+                    connection,
+                    staged,
+                )
+
+                return result(
+                    ArchiveExecutionState.ADVANCED,
+                    "Verified partial staging resumed",
                 )
 
             if action == ReconciliationAction.RESUME_PUBLICATION:

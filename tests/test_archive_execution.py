@@ -690,6 +690,58 @@ class ArchiveExecutionTests(unittest.TestCase):
         self.assertEqual(self.event_count(), 3)
         self.assertEqual(self.location_count(), 1)
 
+    def test_valid_partial_copy_resumes(self):
+
+        self.temporary_file.write_bytes(self.data[:10])
+        self.temporary_file.chmod(0o600)
+        inode = self.temporary_file.stat().st_ino
+
+        result = self.execute()
+
+        self.assertEqual(
+            result.action, ReconciliationAction.VERIFY_PARTIAL_STAGING
+        )
+        self.assertEqual(result.record.event.state, ArchiveState.STAGED)
+        self.assertEqual(self.temporary_file.stat().st_ino, inode)
+        self.assertEqual(self.temporary_file.read_bytes(), self.data)
+
+        self.execute()
+        self.assertTrue(self.execute().complete)
+        self.assertEqual(self.event_count(), 3)
+        self.assertEqual(self.location_count(), 2)
+        self.assert_original()
+
+    def test_empty_partial_copy_resumes(self):
+
+        self.temporary_file.write_bytes(b"")
+        self.temporary_file.chmod(0o600)
+
+        result = self.execute()
+
+        self.assertEqual(
+            result.action, ReconciliationAction.VERIFY_PARTIAL_STAGING
+        )
+        self.assertEqual(result.record.event.state, ArchiveState.STAGED)
+        self.assertEqual(self.temporary_file.read_bytes(), self.data)
+
+    def test_waiting_source_blocks_partial_resume(self):
+
+        partial = self.data[:10]
+        self.temporary_file.write_bytes(partial)
+        self.temporary_file.chmod(0o600)
+
+        self.gate.return_value = replace(
+            self.source,
+            state=ArchiveSourceState.WAIT,
+            reason="Source temporarily unavailable",
+        )
+
+        result = self.execute()
+
+        self.assertEqual(result.state, ArchiveExecutionState.WAIT)
+        self.assertEqual(self.temporary_file.read_bytes(), partial)
+        self.assert_planned()
+
     def test_partial_copy_requires_review(self):
 
         self.temporary_file.write_bytes(b"partial")

@@ -444,6 +444,57 @@ class ArchiveReconciliationTests(unittest.TestCase):
                     ReconciliationAction.REVIEW,
                 )
 
+    def test_planned_partial_requires_prefix_verification(self):
+
+        partial = replace(
+            self.observation(state=EvidenceState.SIZE_MISMATCH),
+            snapshot=replace(self.staged_snapshot, size=50),
+            link_count=1,
+        )
+
+        self.assert_action(
+            self.planned,
+            self.files(temporary=partial),
+            ReconciliationAction.VERIFY_PARTIAL_STAGING,
+        )
+
+    def test_unsafe_partial_metadata_requires_review(self):
+
+        partial = replace(
+            self.observation(state=EvidenceState.SIZE_MISMATCH),
+            snapshot=replace(self.staged_snapshot, size=50),
+            link_count=1,
+        )
+
+        for item in (
+            replace(partial, link_count=2),
+            replace(partial, sha256=self.digest),
+            replace(partial, snapshot=replace(partial.snapshot, size=101)),
+            replace(partial, snapshot=replace(partial.snapshot, inode=0)),
+        ):
+            with self.subTest(evidence=item):
+                self.assert_action(
+                    self.planned,
+                    self.files(temporary=item),
+                    ReconciliationAction.REVIEW,
+                )
+
+    def test_partial_with_recorded_staging_requires_review(self):
+
+        partial = replace(
+            self.observation(state=EvidenceState.SIZE_MISMATCH),
+            snapshot=replace(self.staged_snapshot, size=50),
+            link_count=1,
+        )
+
+        for record in (self.staged, self.published):
+            with self.subTest(record=record):
+                self.assert_action(
+                    record,
+                    self.files(temporary=partial),
+                    ReconciliationAction.REVIEW,
+                )
+
     def test_hash_mismatch_requires_review(self):
 
         for record in (
