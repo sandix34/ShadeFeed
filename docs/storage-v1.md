@@ -2043,3 +2043,40 @@ catalog integrity check were not recorded at this checkpoint.
 Source retention/deletion policy, controlled interruption during active
 operations, physical power-loss recovery and long-duration endurance
 remain to be validated. No field deployment or 4G validation claimed.
+
+## Full eligible backlog convergence and physical archive audit
+
+Validated on Noctua on 2027-01-01 after a fresh start with the SSD.
+
+- Archive SSD mounted on the expected ext4 mount with the intended
+  security options; all four services active.
+- At 13:19:03 CET: 135 catalogued recordings, 115 active archive
+  locations, 115 completed cleanups, 169 original videos.
+- At 13:25:49 CET: 166 catalogued recordings, 165 active archive
+  locations, 160 completed cleanups, 169 original videos.
+- Repeated IDLE cycles with zero eligible work observed from 13:26:50
+  through 13:28:21 CET.
+
+Independent read-only audit using the operational catalog:
+
+- All 166 archive operations had completed cleanup and active source
+  and destination locations.
+- 166 original/archive pairs matched the catalog SHA-256 and expected
+  size on both physical volumes.
+- 169 original MP4 files remained on the incoming microSD.
+- Zero unexpected entries in the archive root (ext4 lost+found excluded).
+- SQLite integrity check OK; foreign key violations: zero.
+- Audit elapsed time: 131.75 seconds.
+
+Current physical file snapshots were independently assessed using the
+Storage V1 qualification reader. Results: 166 QUALIFIED and 3 UNCERTAIN.
+The three unarchived original files were all DECODE_OK, but two had
+UNKNOWN transfer evidence and one had FAILED transfer evidence.
+Transfer success was not established; the files remained on the
+microSD and were not eligible for automatic archival.
+
+The full eligible backlog has converged without source deletion.
+This is a physical data-integrity and policy acceptance milestone,
+not a validation of source retention, abrupt active-operation
+interruption, physical power-loss recovery or long-duration endurance.
+Final recorded terminal checkpoint: 13:35:36 CET.
