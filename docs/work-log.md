@@ -442,4 +442,23 @@ the stable branch and deploy the permanent systemd service.
 then validate source retention, physical interruption and endurance before
 field deployment.
 
-**Cumulative documented work time: 25 h 02 min 26 s.**
+## 2027-01-01 — Full physical archive audit
+
+- Observed terminal/journal interval: 13:15:18–13:35:36 CET.
+- Elapsed documented interval: 20 min 18 s, including test waits;
+  first observed journal timestamp used as the start checkpoint.
+- SSD mounted and all four services active after reconnecting Noctua.
+- Full eligible backlog converged to repeated IDLE cycles.
+- All 166 durable archive cleanups complete.
+- Independent SHA-256 and size audit of 166 original/archive pairs
+  passed in 131.75 seconds; all 169 original videos preserved.
+- No unexpected archive entries; SQLite integrity OK and zero
+  foreign key violations.
+- Current qualification results: 166 QUALIFIED and 3 UNCERTAIN.
+  Two UNKNOWN and one FAILED transfer excluded from archival.
+- No source deletions performed.
+
+**Next:** Controlled interruption and recovery validation, source
+retention policy, and endurance testing.
+
+**Cumulative documented work time: 25 h 22 min 44 s.**
