@@ -682,3 +682,27 @@ Validated on 2027-01-01.
 
 Abrupt active-operation interruption, physical power-loss, source
 retention and endurance remain open.
+
+### Archive process interruption tests
+
+Validated on 2027-01-01. New suite:
+`test_archive_process_interruption.py` (4 tests).
+
+- Real child-process SIGKILL at four deterministic checkpoints:
+  partial copy, completed staging before journal, completed
+  publication before journal, and unlink during cleanup transaction.
+- Partial copy rejected for REVIEW with preserved original and
+  partial data; complete staging/publication recovered; cleanup
+  completed on retry and cleaned archive confirmed idempotently.
+- Original identity, SQLite integrity and foreign keys checked.
+- All four passed on isolated synthetic fixtures and repeated
+  successfully with fixture TMPDIR on real SSD ext4.
+- Fixture volume/source eligibility checks are simulated; no physical
+  power cut or cross-volume production write was performed.
+- Full regression: 1842 tests reported passed on Noctua.
+- Operational catalog SHA-256 unchanged, no benchmark directory
+  residual, operational service active afterward.
+- Tests merged into main (8694518).
+
+Physical disconnect/power-loss during I/O, source retention,
+partial-copy review handling and endurance remain open.
