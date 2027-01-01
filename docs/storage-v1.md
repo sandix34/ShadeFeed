@@ -2145,3 +2145,44 @@ The revised lifecycle now has controlled hotplug, boot-present,
 boot-absent and attachment-after-absent-boot acceptance evidence.
 Abrupt interruption during active operations, source retention,
 physical power-loss and long-duration endurance remain pending.
+
+## Active-process interruption acceptance
+
+Validated on Noctua on 2027-01-01. Added four deterministic
+SIGKILL tests in tests/test_archive_process_interruption.py, merged
+to main in 8694518. No production Python changes.
+
+The existing archive integration fixture uses a synthetic recording,
+temporary catalog/source/destination directories and simulated
+volume/source qualification checks. A forked child opens its own
+catalog connection and is killed at a controlled checkpoint. The
+parent verifies SIGKILL (not a timeout or normal exit), reopens the
+catalog and checks recovery/protection, original identity, SQLite
+integrity and foreign keys.
+
+| Checkpoint | Observed outcome |
+| --- | --- |
+| Partial staging write | REVIEW, partial file and original preserved, no publication |
+| Completed staging before journal update | VERIFY_STAGED recovery, correct final archive |
+| Completed publication before journal update | VERIFY_PUBLISHED recovery, no duplicate |
+| Temporary-link unlink inside cleanup transaction | Cleanup completed on retry; cleaned archive confirmed idempotently |
+
+- All four tests passed on the default isolated fixture.
+- Full regression: 1842 tests reported passed on Noctua.
+- All four scenarios also passed with TMPDIR under a dedicated
+  temporary directory on the mounted physical SSD ext4. Both
+  synthetic source and destination were within this isolated fixture;
+  this was not a cross-volume production test or a real volume-guard
+  failure. Operational storage was stopped during the SSD benchmark
+  and restarted afterward.
+- At 14:30:15 CET, operational storage was active, no temporary
+  benchmark directory remained, and the operational catalog SHA-256
+  was identical to its pre-test value.
+- Merge recorded at 14:31:51 CET.
+
+This demonstrates deterministic process-crash behavior at the tested
+boundaries, not abrupt physical SSD removal during I/O or electrical
+power loss. Incomplete staging intentionally remains REVIEW rather than
+being blindly removed or recopied; an operator-review/safe-retry
+policy is still needed for unattended operation. Source retention
+and long-duration endurance remain open.
