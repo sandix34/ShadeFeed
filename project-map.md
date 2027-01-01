@@ -101,7 +101,8 @@ markmap:
 - Initial operational archive and cleanup pairs verified
 - Operational systemd deployment, graceful stop, restart and automatic boot with the mounted physical SSD validated
 - Full eligible backlog convergence and read-only physical audit validated: 166/166 archive/original SHA-256 pairs, 169 originals preserved, three uncertain transfers excluded, zero unexpected archive entries
-- Source retention, controlled active-operation interruption, physical power-loss and endurance validation pending
+- Controlled SSD removal and automatic reconnect validated with mount-bound lifecycle and UUID-specific udev activation ([hotplug deployment](docs/storage-hotplug.md))
+- Source retention, abrupt active-operation interruption, physical power-loss, boot regression with the new lifecycle and endurance validation pending
 - [Storage V1 evidence](docs/storage-v1.md)
 
 ### Not yet validated
