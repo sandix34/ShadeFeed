@@ -2080,3 +2080,45 @@ This is a physical data-integrity and policy acceptance milestone,
 not a validation of source retention, abrupt active-operation
 interruption, physical power-loss recovery or long-duration endurance.
 Final recorded terminal checkpoint: 13:35:36 CET.
+
+## Physical missing-SSD and controlled hotplug acceptance
+
+Validated on Noctua on 2027-01-01. See [hotplug deployment](storage-hotplug.md)
+for the tested configuration and installation procedure.
+
+- With the original service configuration, graceful stop and unmount
+  followed by physical disconnection were safe. With the SSD absent,
+  the service reported UNAVAILABLE and performed zero archive,
+  preparation or cleanup operations; catalog and source binding SHA-256
+  remained unchanged. All four services remained active.
+- Physical USB reconnection did not automatically mount the SSD.
+  A manual host mount still left Storage V1 reporting Ambiguous mount
+  point. Mountinfo showed three entries at the same path inside the
+  service namespace, including the underlying microSD bind mount.
+  The conservative volume guard correctly rejected the ambiguity.
+  A controlled service restart restored IDLE with the real SSD.
+- Retained all existing volume and service sandbox protections.
+  Added x-systemd.device-bound to the archive fstab entry, a storage
+  service BindsTo/After mount drop-in, and UUID-specific udev activation.
+  Systemd 257.13 and the udev rule were verified.
+- Restarted the mount through systemd to apply the device dependency.
+  Mount BindsTo=dev-sda1.device and storage BindsTo the archive mount
+  were observed; systemd-analyze verify and udevadm verify passed.
+- At 14:01:46 CET, stopping the mount automatically stopped Storage V1
+  gracefully (exit 0, seven cycles). The unmounted root-owned 0555
+  directory was preserved. After safe physical disconnection, the
+  other three services remained active and storage intentionally inactive.
+- Reconnected the SSD without any manual mount or service start.
+  At 14:03:54 CET, Storage V1 automatically started with PID 3548 and
+  immediately returned to IDLE; NRestarts=0.
+- At 14:06:56 CET, operational catalog and source binding SHA-256
+  exactly matched the pre-disconnection values. The new service
+  namespace showed just one intended ext4 mount, with the SSD as root.
+
+The previous active-waiting behavior without an SSD is intentionally
+replaced by mount-bound service inactivity in this deployment.
+Ingestion remains independent. This validates controlled removal
+and automatic reattachment at idle, not abrupt disconnection during
+I/O, a post-change reboot with and without the SSD, or physical
+power-loss recovery. No guard was weakened and no production
+Python code was changed.
