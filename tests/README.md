@@ -644,3 +644,25 @@ Validated on 2027-01-01.
 
 Controlled interruption, source retention, physical power-loss and
 long-duration endurance tests still pending.
+
+### Physical SSD hotplug and mount-bound lifecycle
+
+Validated on 2027-01-01 on systemd 257.13.
+
+- Original configuration safely refused missing and ambiguous mount
+  evidence; no archive work, catalog or source-binding changes.
+- Diagnosed stacked mount entries after a host remount while the
+  previously isolated service was still running.
+- Verified mount device binding, storage mount binding, generated unit
+  dependencies and UUID-specific udev rule syntax.
+- Stopping the mount automatically stopped idle storage cleanly.
+- With SSD physically absent, the other three services were active,
+  storage inactive, and the unmounted directory root:root 0555.
+- Physical reconnect alone remounted the SSD, started Storage V1
+  automatically and returned to IDLE; NRestarts=0.
+- Final service mountinfo: one expected SSD mount.
+- Pre/post SHA-256 of operational catalog and source binding identical.
+
+See [hotplug deployment](../docs/storage-hotplug.md). Abrupt interruption
+during archive I/O, boot regression with the revised configuration,
+source retention, physical power-loss and endurance remain pending.
