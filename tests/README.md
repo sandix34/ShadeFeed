@@ -729,3 +729,35 @@ All originals and the operational catalog SHA-256 were preserved;
 storage remained active. No actual deletion or remote-copy proof
 implementation exists. The preview does not rehash archive files and
 is not part of production orchestration.
+
+### Verified partial archive recovery
+
+Validated and deployed on 2027-01-01 (main merge 6a7e242).
+
+- `test_archive_partial_copy.py` — 13 primitive tests.
+- `test_archive_execution.py`, `test_archive_reconciliation.py`,
+  `test_archive_process_interruption.py` — 7 additional tests
+  across integration, reconciliation and process interruption.
+- Archive suite: 936 tests; full regression: 1886 tests reported
+  passed on Noctua.
+- Eighteen isolated tests passed on physical SSD ext4 (13 primitive,
+  5 process-interruption tests; synthetic fixture volume/source
+  checks are simulated).
+
+Recovery verifies exact partial prefix, source SHA-256, file
+identity and safe publication prerequisites before append-only
+continuation. Unsafe evidence remains blocked. Tests include
+interruption during resumed staging, original/partial preservation
+and archive verification.
+
+A separate real cross-volume benchmark used a 44,489,612-byte
+incoming original and verified physical SSD with an isolated
+catalog. SIGKILL at 524,288 staged bytes; successful recovery in
+the same partial inode, full SHA-256 match, original unchanged,
+durable cleanup, idempotence, SQLite integrity and foreign-key
+checks passed. Artifacts removed. Total: 2.666 s.
+
+Production restart checked at 15:12:28 CET: active service with
+repeated IDLE cycles, unchanged operational catalog SHA-256 and
+169 originals retained. Physical interruption during I/O,
+electrical power loss and endurance have not been tested here.
