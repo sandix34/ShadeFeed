@@ -461,4 +461,24 @@ field deployment.
 **Next:** Controlled interruption and recovery validation, source
 retention policy, and endurance testing.
 
-**Cumulative documented work time: 25 h 22 min 44 s.**
+## 2027-01-01 — Physical SSD hotplug lifecycle
+
+- Documented extension: 13:35:36–14:06:56 CET.
+- Elapsed interval: 31 min 20 s, including test waits.
+- Validated missing-SSD protection on the physical deployment.
+- Found hot-reconnect ambiguity caused by stacked namespace mounts;
+  original guard rejected it safely, service restart restored IDLE.
+- Added device-bound mount option, mount-bound service drop-in and
+  exact UUID udev activation.
+- Verified automatic graceful storage stop when mount stopped;
+  ingestion, camera monitor and FTPS remained active without SSD.
+- Reconnection alone automatically mounted and started Storage V1,
+  returning to IDLE without service restarts.
+- Catalog/source-binding SHA-256 unchanged; single correct SSD
+  namespace mount confirmed.
+- No production Python changes, no source deletion.
+
+**Next:** Regression boot with SSD present and absent, isolated
+active-operation interruption and recovery, retention and endurance.
+
+**Cumulative documented work time: 25 h 54 min 04 s.**
