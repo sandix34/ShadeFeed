@@ -13,6 +13,7 @@ import test_archive_execution as fixture
 from wildlife_station.storage import archive_execution
 from wildlife_station.storage import archive_cleanup_removal
 from wildlife_station.storage import verified_copy
+from wildlife_station.storage import archive_partial_copy
 
 from wildlife_station.storage.archive_cleanup_execution import (
     execute_archive_cleanup_step,
@@ -120,7 +121,7 @@ class ArchiveProcessInterruptionTests(unittest.TestCase):
                 self.f.operation_id,
             )
 
-    def test_sigkill_during_partial_copy(self):
+    def test_sigkill_during_partial_copy_recovers(self):
         original_write = verified_copy._write_all
 
         def partial_write(fd, data):
@@ -144,18 +145,55 @@ class ArchiveProcessInterruptionTests(unittest.TestCase):
         self.assertLess(len(partial), len(self.f.data))
         self.assertFalse(self.f.final_file.exists())
 
+        inode = self.f.temporary_file.stat().st_ino
+        self.f.assert_planned()
+
         recovered = self.f.execute()
 
         self.assertEqual(
-            recovered.state,
-            ArchiveExecutionState.REVIEW,
+            recovered.action,
+            ReconciliationAction.VERIFY_PARTIAL_STAGING,
         )
         self.assertEqual(
-            self.f.temporary_file.read_bytes(),
-            partial,
+            recovered.state, ArchiveExecutionState.ADVANCED
         )
+        self.assertEqual(
+            self.f.temporary_file.read_bytes(), self.f.data
+        )
+        self.assertEqual(self.f.temporary_file.stat().st_ino, inode)
+        self.finish_archive()
+
+    def test_sigkill_during_resume_recovers_again(self):
+
+        self.f.temporary_file.write_bytes(self.f.data[:10])
+        self.f.temporary_file.chmod(0o600)
+
+        inode = self.f.temporary_file.stat().st_ino
+        original_write = archive_partial_copy._write_all
+
+        def partial_write(fd, data):
+            original_write(fd, data[:len(data) // 2])
+            os.fsync(fd)
+            crash()
+
+        def operation():
+            with patch.object(
+                archive_partial_copy,
+                "_write_all",
+                new=partial_write,
+            ):
+                self.f.execute()
+
+        self.interrupt(operation)
+
+        partial = self.f.temporary_file.read_bytes()
+        self.assertGreater(len(partial), 10)
+        self.assertEqual(partial, self.f.data[:len(partial)])
+        self.assertEqual(self.f.temporary_file.stat().st_ino, inode)
+
         self.f.assert_planned()
-        self.verify_integrity()
+        self.finish_archive()
+        self.assertEqual(self.f.final_file.stat().st_ino, inode)
 
     def test_sigkill_after_staging_before_journal(self):
         def operation():
