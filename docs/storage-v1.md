@@ -2244,3 +2244,56 @@ explicit protection policy, independently verified remote-copy
 evidence, trustworthy time, and safe transactional source-location
 retirement. Partial-copy handling, physical interruption and endurance
 remain pending.
+
+## Verified recovery of interrupted partial archive staging
+
+Validated and deployed on Noctua on 2027-01-01. Implementation
+merged to main in 6a7e242 (15:09:59 CET). This supersedes the
+initial blanket REVIEW decision for incomplete staging when the
+new conservative recovery prerequisites are established.
+
+- A PLANNED operation with an eligible, single-link partial staging
+  file, no final archive and no conflicting proof can be assessed
+  as VERIFY_PARTIAL_STAGING. Recovery rechecks the verified volume,
+  source qualification and identity, exclusive directory control,
+  file identity and snapshot, current link count and absence of a
+  final archive.
+- Verify the source SHA-256 and exact saved prefix before appending.
+  Continue in the same partial inode using append-only writes;
+  never truncate or overwrite saved bytes. Revalidate identities,
+  fsync and verify the full staged SHA-256 before recording STAGED.
+- Incorrect prefixes, excessive sizes, unsafe links, changed source
+  evidence, conflicting journal or publication evidence remain
+  blocked. Existing REVIEW decisions are not automatically reset.
+- Thirteen primitive tests, seven additional integration,
+  reconciliation and process-interruption tests (20 additional
+  tests in total); 936 archive tests and 1886 full regression
+  tests reported passed on Noctua.
+- Eighteen tests also passed with isolated fixtures on real SSD ext4
+  (13 primitive and 5 process-interruption tests). Synthetic
+  fixture volume/source checks are simulated.
+
+### Physical cross-volume acceptance benchmark
+
+A separate benchmark used a real 44,489,612-byte original on the
+microSD incoming volume, the real verified SSD archive volume,
+and a separate temporary catalog. The child was killed with
+SIGKILL after 524,288 bytes of staging. The interrupted copy
+was resumed after exact prefix verification; the original partial
+inode was preserved. The final archive SHA-256 matched the source,
+the original recording remained unchanged, durable cleanup and
+idempotent retry succeeded, and SQLite integrity and foreign-key
+checks passed. Benchmark artifacts were removed. Total duration:
+2.666 seconds.
+
+The operational catalog SHA-256 remained unchanged. After merge and
+service restart, at 15:12:28 CET, the production service was active,
+five successive journal entries showed IDLE with no eligible work,
+the catalog SHA-256 remained unchanged, and all 169 original
+videos were still present.
+
+This validates process interruption and safe partial recovery, not
+a physical SSD disconnect during I/O or electrical power loss.
+Operator review of contradictory or previously suspended evidence,
+physical interruption and endurance acceptance remain open. No
+source deletion or remote-copy proof was introduced.
