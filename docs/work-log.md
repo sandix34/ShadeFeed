@@ -533,4 +533,29 @@ policies, then physical power-loss and endurance acceptance.
 and endurance validation. Effective retention awaits independently
 verified remote-copy evidence and explicit deletion authorization.
 
-**Cumulative documented work time: 26 h 37 min 05 s.**
+## 2027-01-01 — Verified partial archive recovery
+
+- Documented extension: 14:49:57–15:12:28 CET.
+- Elapsed interval: 22 min 31 s, including test, deployment and
+  verification waits.
+- Implemented verified append-only recovery of safe interrupted
+  partial staging; inconsistent evidence remains blocked.
+- Thirteen primitive tests, 936 archive tests and 1886 full
+  regression tests reported passed on Noctua.
+- Eighteen isolated SSD fixture tests passed.
+- Real cross-volume benchmark: a 44,489,612-byte original,
+  SIGKILL at 524,288 staged bytes, exact prefix verified and
+  original partial inode preserved; SHA-256, original identity,
+  durable cleanup, idempotent retry and SQLite checks passed.
+  Test artifacts removed; total 2.666 seconds.
+- Merged to main (6a7e242) at 15:09:59 CET.
+- At 15:12:28 CET, production storage active with repeated IDLE
+  cycles; operational catalog SHA-256 unchanged, all 169
+  originals retained.
+- No physical power cut or source deletion performed.
+
+**Next:** Plan isolated physical interruption and long-duration
+endurance acceptance; independent remote-copy evidence and explicit
+deletion authorization remain prerequisites for effective retention.
+
+**Cumulative documented work time: 26 h 59 min 36 s.**
