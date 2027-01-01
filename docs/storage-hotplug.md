@@ -96,10 +96,15 @@ required for the hotplug lifecycle.
   reconnecting a device (for example by masking the stopped service
   temporarily); restore the normal configuration afterward.
 
-This test was performed during idle, with a clean unmount before
-physical removal. Abrupt disconnect during actual writes, boot with
-the revised configuration, and power-loss endurance remain separate
-acceptance tasks.
+Controlled hotplug was tested during idle, with a clean unmount before
+physical removal. A subsequent boot regression on 2027-01-01 passed:
+boot with SSD present (all four services active, storage IDLE), boot
+with SSD absent (SSH and the three independent services active,
+storage inactive with expected dependency failure), and attachment
+after absent boot (automatic mount and storage IDLE, NRestarts=0).
+Operational catalog and source-binding SHA-256 remained unchanged.
+Abrupt disconnect during actual writes and power-loss endurance
+remain separate acceptance tasks.
 
 References: [systemd.mount(5), v257](https://www.freedesktop.org/software/systemd/man/257/systemd.mount.html),
 [systemd.unit(5)](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html),
