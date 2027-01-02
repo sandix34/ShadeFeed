@@ -7,21 +7,25 @@ import subprocess
 import time
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
-CAMERA_HOST = "192.168.1.28"
-CAMERA_PORT = 554
+DEFAULT_RTSP_PORT = 554
 TIMEOUT_SECONDS = 5
 
 
 def check_camera():
     """Check whether the camera's RTSP port is reachable."""
     try:
+        target = urlsplit(os.environ.get("RTSP_URL", ""))
+        if target.scheme != "rtsp" or not target.hostname:
+            return False
+        port = target.port if target.port is not None else DEFAULT_RTSP_PORT
         with socket.create_connection(
-            (CAMERA_HOST, CAMERA_PORT),
+            (target.hostname, port),
             timeout=TIMEOUT_SECONDS,
         ):
             return True
-    except OSError:
+    except (ValueError, OSError):
         return False
 
 def check_rtsp_stream():

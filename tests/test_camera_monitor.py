@@ -17,7 +17,14 @@ class CameraMonitorTests(unittest.TestCase):
         # A successful connection reports network availability.
         with patch.object(monitor.socket, "create_connection") as connect:
             self.assertTrue(monitor.check_camera())
-        connect.assert_called_once_with((monitor.CAMERA_HOST, 554), timeout=5)
+        connect.assert_called_once_with(("example.invalid", 554), timeout=5)
+
+    def test_camera_uses_configured_host_and_port(self):
+        url = "rtsp://viewer:dummy@camera.invalid:8554/live"
+        with patch.dict(os.environ, {"RTSP_URL": url}):
+            with patch.object(monitor.socket, "create_connection") as connect:
+                self.assertTrue(monitor.check_camera())
+        connect.assert_called_once_with(("camera.invalid", 8554), timeout=5)
 
     def test_camera_offline(self):
         # A refused connection is handled without crashing.
