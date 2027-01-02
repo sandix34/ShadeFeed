@@ -3,14 +3,14 @@
 Run from the repository root with Python 3:
 
 ```bash
-python3 -m unittest discover -s tests -v
+PYTHONPATH="$PWD/src:$PWD" python3 -m unittest discover -s tests -v
 ```
 
 No pytest installation, FFmpeg binary, camera, network access or real credentials
 are required. The tests use the standard-library unittest runner and mocks.
 Each test supplies an isolated fictitious RTSP_URL, or explicitly removes it.
 
-Eleven test methods cover network success/refusal/timeout, decoded video frames,
+Twelve camera monitor test methods cover configured host and port, network success/refusal/timeout, decoded video frames,
 FFmpeg failure, absent/zero/malformed frame counts, subprocess timeout, missing
 FFmpeg, missing URL, explicit startup failure, and transition-only logging.
 The success test also checks video selection, timeout and suppression of stderr.
