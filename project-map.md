@@ -22,7 +22,7 @@ markmap:
 - Improve
 - Deploy only after validation
 
-## 2. Current status — 31 December 2026 (feature/storage-v1)
+## 2. Current status — 2 January 2027
 
 ### Completed
 - Raspberry Pi 5 purchased and initialized
@@ -35,7 +35,8 @@ markmap:
 - Initial 4K CPU and memory comparison
 - Beginner-friendly RTSP documentation
 - Network-only systemd boot and SIGKILL recovery validated
-- Network and sampled RTSP monitor implemented
+- Sampled RTSP monitor follows the configured stream endpoint; deployed and decoded on Noctua on 2 January
+- Animal-only FTPS feeder trial: brief tit visit captured; sensitivity comparison remains open
 - Eleven hardware-independent unit tests
 
 - Native Umbra MP4 recording and encrypted FTPS delivery to Noctua
@@ -115,7 +116,7 @@ markmap:
 - Full session identity and cross-source correlation, clock reliability offline, persistent state-transition audit
 - Automatic resolution of ambiguous log generations, inaccessible archive recovery, live-service rotation, power failure and dedicated service permissions
 - Native event timing, transfer recovery, storage retention and audio quality in field conditions
-- Deployment and hardware revalidation of revised RTSP service and frame-count check
+- Verify continued RTSP availability during real acquisition and the endurance trial
 - Exact PoE wiring documentation and full electrical checks
 - Stable recording and timestamp handling
 - Long-duration network and thermal performance
