@@ -559,3 +559,41 @@ endurance acceptance; independent remote-copy evidence and explicit
 deletion authorization remain prerequisites for effective retention.
 
 **Cumulative documented work time: 26 h 59 min 36 s.**
+
+## 2027-01-02 — Feeder trial and camera monitor recovery
+
+All times below are CET. The recorded session interval runs from the first
+Noctua check at 13:43:35 through the decoded sample reported at 15:34:14
+(1 h 50 min 39 s elapsed, including observation and test waits). Published
+code revision: `3d124cc`.
+
+- RLC-811A/P430, hardware IPC_560B158MP, firmware v3.1.0.4695_2504301440.
+  FTP alarm schedule covered the full week. The timer schedule was empty.
+  Switched the FTP alarm filter from Any Motion to Animal only. Animal
+  alarm delay was zero, FTP Postpone one minute and maximum file size 50 MB.
+- At animal sensitivity 60 (marker 14:02:40), the operator saw a bird
+  cross the live view around 14:13 with no corresponding upload at the
+  follow-up check. A tit landed near 14:17 and stayed about two seconds.
+  Two successful uploads at 14:19:30 and 14:19:36 contained 64.000 s
+  and 9.984 s of footage. Human review found the arrival and a later
+  return. The image timestamps overlapped by approximately 3–4 s.
+  The clips do not establish the number of classified alarms.
+- At sensitivity 100 (marker 14:50:27), the operator reported a
+  backlit, wind-driven feeder and no bird seen during observation.
+  No UPLOAD entry was found through 15:05:30. This is the log window;
+  precise bounds of the phone reference recording were not recorded here.
+  Around 15:13 a distant bird crossed the live view quickly. No MP4
+  upload was logged from 15:12 through the 15:16:36 check. Cause unknown.
+  These observations are insufficient to estimate recall or compare settings.
+- Following a reported power interruption, Noctua's boot time remained
+  13:41:39. The expected SSD was mounted read/write and all four services
+  were running. No Pi power-loss recovery was demonstrated. The monitor
+  had probed an outdated address even during confirmed FTPS uploads.
+- Updated the local RTSP configuration and deployed `3d124cc`, which
+  derives the TCP probe target from the stream URL. Twelve monitor tests
+  and 1,887 full-suite tests passed on Noctua. After service restart,
+  the 15:33:57 sample reported `Network: ONLINE | Stream: OK` at 15:34:14.
+- Next: independently compare the two January MP4 originals with SSD
+  archive copies, then continue reference observations before endurance testing.
+
+**Cumulative documented session time through 15:34:14: 28 h 50 min 15 s.**
