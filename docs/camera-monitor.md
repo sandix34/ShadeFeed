@@ -2,8 +2,8 @@
 
 ## Current behavior — 7 November 2026
 
-`src/wildlife_station/camera_monitor.py` first checks the camera's TCP port
-554 (5-second timeout). If reachable, it runs FFmpeg over TCP, explicitly
+`src/wildlife_station/camera_monitor.py` checks the host and port in `RTSP_URL`
+(554 when omitted, 5-second timeout). If reachable, it runs FFmpeg over TCP, explicitly
 selecting video stream `0:v:0`, requesting a 10-second decoded sample and
 applying a 25-second process timeout. No recording file is created.
 
@@ -27,7 +27,7 @@ Logs are append-only; retention/rotation remains to be implemented for endurance
 - Python 3 and the `ffmpeg` executable on PATH are required.
 - `RTSP_URL` must contain the authenticated camera stream URL. Startup fails
   explicitly if it is missing; it is not read from a shell session by systemd.
-- The bench IP `192.168.1.28`, port and timing remain code constants.
+- The TCP check and FFmpeg use the same configured endpoint. Restart the service after editing its environment file.
 - Run from the repository root so the relative log path is correct.
 - Manual execution: `python3 src/wildlife_station/camera_monitor.py`, after
   supplying RTSP_URL locally. Ctrl+C stops a manual run.
@@ -42,8 +42,9 @@ and reconnection: ONLINE at 17:28:36, OFFLINE at 17:29:06, ONLINE at 17:29:41
 
 On 2026-11-07 the network-only service boot and SIGKILL recovery were observed.
 PR #1 later added RTSP monitoring and reported a successful Raspberry Pi stream
-test. The subsequent audit adds frame-count validation and explicit systemd
-configuration: deployment and hardware revalidation of this revision are pending.
+test. On 2027-01-02 the corrected endpoint was deployed at `3d124cc`. A fresh
+service sample reported `Network: ONLINE | Stream: OK` at 15:34:14 CET.
+Earlier OFFLINE samples against the stale address cannot date a camera outage.
 
 The monitor reports availability; it does not repair the camera or restart it.
 systemd restarts a failed monitor process, not a camera that reports FAILED.
